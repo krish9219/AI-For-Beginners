@@ -33,7 +33,7 @@ self-discharge), not the zero of a hard switch. See `docs/BATTERY_LIFE.md`. For 
 | **3** | **slide switch** | 100 kΩ to GND; switch connects it to 3V3. **HIGH = ON**. (Was the unused MPU INT: do not wire MPU INT) |
 | 4 | TTP223 OUT | tap / wake (RTC pin); keep the 10 k pull-down |
 | 5 | 1 kΩ → 2N2222 base → buzzer | passive piezo, never direct |
-| 10 | 1 kΩ → 2N2222 base → vibration motor | 1N4007 flyback across the motor |
+| 10 | 1 kΩ → 2N2222 base → vibration motor | 1N4148 flyback across the motor |
 | 2 | **leave unconnected** | strapping pin, no internal pull-up |
 | 8 / 9 | 10 kΩ pull-up on 8 / BOOT | leave alone |
 | 20 / 21 | free (UART0 on the no-CDC test build) | candidates for I2S audio later |
@@ -76,9 +76,17 @@ millivolts with the chip's factory ADC calibration.
 ```
 GPIO 10 ──[1 kΩ]──┬── 2N2222 base            GPIO 5 ──[1 kΩ]──┬── 2N2222 base
                   └──[100 kΩ]── GND                           └──[100 kΩ]── GND
-3V3 ── motor + ── motor − ── 2N2222 collector;  emitter → GND;  1N4007 across the motor (stripe to +)
+3V3 ── motor + ── motor − ── 2N2222 collector;  emitter → GND;  1N4148 across the motor (stripe/cathode to +)
 3V3 ── buzzer + ── buzzer − ── 2N2222 collector;  emitter → GND
 ```
+
+> **Flyback diode:** the motor is an inductor; when the 2N2222 switches off, the coil kicks the collector above the supply and can kill the
+> transistor over time. The 1N4148 (fast, ~300 mA, plenty for a ~80 mA coin motor) clamps that spike. Fit it **backwards across the motor**:
+> cathode (the striped end) to the + side, anode to the transistor side. A diode fitted the wrong way round shorts the motor supply.
+>
+> **Robocraze passive buzzer MODULE (blue board, VCC/IO/GND):** it has its own transistor, so it does NOT need the 2N2222 + 1 kΩ. Many of these
+> boards are *low-level trigger*. Before wiring, test with the buzzer's IO pin to GND and to 3V3 and see which one makes it sound. If it is
+> low-trigger, tell me and I will invert the buzzer pin in config.h. A bare 12 mm piezo disc still uses the 2N2222 drive shown above.
 
 ## Bill of materials (changes from v3.0 in bold)
 
@@ -93,7 +101,7 @@ GPIO 10 ──[1 kΩ]──┬── 2N2222 base            GPIO 5 ──[1 kΩ]
 | 1 | SPDT mini slide switch | **now a logic input, not in the power line** |
 | **1 + 1** | **100 kΩ + 180 kΩ resistors** | **USB-sense divider** |
 | **1** | **100 kΩ resistor** | **switch pull-down on GPIO 3** |
-| 1 | Coin vibration motor 10 mm + 1N4007 | |
+| 1 | Coin vibration motor 10 mm + 1N4148 flyback diode | |
 | 1 | Passive piezo buzzer 12 mm | |
 | 2 | 2N2222 + 2 × 1 kΩ + 2 × 100 kΩ | motor and buzzer drivers |
 | 2 | 100 kΩ (1 %) | battery divider |

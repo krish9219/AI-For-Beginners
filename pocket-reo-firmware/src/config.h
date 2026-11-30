@@ -10,7 +10,7 @@
 //   GPIO 3   MPU6050 INT              (reserved; the firmware polls)
 //   GPIO 4   TTP223 touch OUT         (RTC pin: can wake from deep sleep)
 //   GPIO 5   buzzer, THROUGH a 2N2222 + 1k (never direct from the pin)
-//   GPIO 10  vibration motor, THROUGH a 2N2222 + 1k + 1N4007 flyback
+//   GPIO 10  vibration motor, THROUGH a 2N2222 + 1k + 1N4148 flyback
 //   GPIO 1   free
 //   GPIO 2   LEAVE UNCONNECTED (strapping pin, no internal pull-up)
 //   GPIO 8/9 strapping / BOOT: leave alone (10k pull-up on GPIO 8)
