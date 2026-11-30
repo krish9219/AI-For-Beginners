@@ -1,9 +1,21 @@
-# Pocket Reo — firmware v3.1
+# Pocket Reo — firmware v3.2
 
 Keychain panda pet: ESP32-C3 SuperMini, 0.96" 128×64 OLED, MPU-6050, TTP223 touch, buzzer, vibration motor, LiPo.
-36 faces, 7 pair games, **pair messaging**, deep-sleep **Saver** mode, BLE app settings (Reo One), slide on/off switch.
+36 faces, 7 pair games, **pair messaging**, deep-sleep **Saver** mode, BLE app settings (Reo One), slide on/off switch,
+**Find my Reo**.
 
-## What is new in v3.1 (on top of v3.0)
+## What is new in v3.2
+
+| | |
+|---|---|
+| **Reo One app protocol** | live status, extra settings and messages over Bluetooth (`…1202`, `…1203`); the app can read the inbox and send texts or faces through the pet (`docs/APP_PROTOCOL.md`). App Pair stays open while the app is in use. |
+| **Find my Reo** | a 1-second Bluetooth beacon every 30 / 60 / 180 s (by power mode) lets the owner's phone record where it last saw the pet, show a hot/cold radar, and make it ring (even when muted; a touch stops it). Only the bonded phone can connect; about 10 % of battery life; can be switched off (`src/find_core.h`). |
+| **Signed 3.2.0 package** | `release/PocketReo-3.2.0.reo` (development key) for app updates; `release/update.json`. |
+
+Battery figures with the beacon on (model, typical paired day): Normal ≈ 1.9 d, Battery saver ≈ 3.4 d, Deep saver ≈ 10.3 d
+(`docs/POWER_MODES.md`).
+
+## What was new in v3.1 (on top of v3.0)
 
 | | |
 |---|---|
@@ -40,16 +52,16 @@ Menu → Settings: Gender · Vibration · Sound · Brightness · **Motion wake**
 
 ```bash
 pip install platformio
-pio run -e pocket-reo            # real board (v3.1 wiring): USB serial monitor works, OTA, soft power switch
+pio run -e pocket-reo            # real board (v3.1+ wiring): USB serial monitor works, OTA, soft power switch
 pio run -e pocket-reo-hardswitch # v3.0 wiring (switch in series with OUT+): no charge sensing, no OTA
 pio run -e pocket-reo-wokwi      # simulator build (UART0 serial, deep sleep disabled)
 pio run -e pocket-reo-legacy-pins   # v2.9 wiring (I2C 0/1, battery GPIO 2)
 ```
 
-Ready-made images are in `release/` (`SHA256SUMS.txt`). **The first flash must be over USB** (v3.1 has a new two-slot partition table); later updates can go over the air. Flash a merged image at offset 0:
+Ready-made images are in `release/` (`SHA256SUMS.txt`, rebuilt by `tools/make_release.sh`). **The first flash of a v3.0 unit must be over USB** (v3.1 introduced a two-slot partition table); a 3.1 unit can update to 3.2 over the air from the Reo One app (`release/PocketReo-3.2.0.reo`). Flash a merged image at offset 0:
 
 ```bash
-esptool.py --chip esp32c3 --port <PORT> write_flash 0x0 release/PocketReo-v3.1-pocket-reo-merged.bin
+esptool.py --chip esp32c3 --port <PORT> write_flash 0x0 release/PocketReo-v3.2-pocket-reo-merged.bin
 ```
 
 If the upload fails, hold BOOT (GPIO 9) while pressing RESET. **Deep sleep drops the USB serial connection**: while developing use the `pocket-reo-wokwi` build (never sleeps) or switch on developer mode in the app and pick Power mode → *Always on (dev)*.
@@ -61,6 +73,7 @@ g++ -std=c++17 -Isrc tests/test_battery.cpp  -o /tmp/tb  && /tmp/tb      # batte
 g++ -std=c++17 -Isrc tests/test_messages.cpp -o /tmp/tm  && /tmp/tm      # inbox, dedupe, CRC, sanitising
 g++ -std=c++17 -Isrc tests/test_charge.cpp   -o /tmp/tc  && /tmp/tc      # charging / full detection
 g++ -std=c++17 -Isrc tests/test_modes.cpp    -o /tmp/tmo && /tmp/tmo     # power modes + auto saver rules
+g++ -std=c++17 -Isrc tests/test_find.cpp     -o /tmp/tfi && /tmp/tfi     # Find my Reo beacon, payload, ring commands
 ./tests/run_ota_test.sh                                                  # OTA rules + attacks, real ECDSA (needs libmbedtls-dev, python cryptography)
 python3 tools/battery_life.py; python3 tools/battery_options.py; python3 tools/pricing.py   # sourced battery + price models
 g++ -std=c++17 -O2 -Isrc tests/sim_messaging.cpp -o /tmp/sim && /tmp/sim # two pets + lossy radio + sleeping receiver
@@ -80,5 +93,6 @@ src/config.h          pins and timing            src/games.h        the 7 pair g
 src/ota_core.h        update rules (PC-tested)   src/ota_crypto.h   SHA-256 + ECDSA-P256     src/ota_pubkey.h  vendor public key
 src/charge_logic.h    charging state             src/ui_power.h     charge, update, power-mode screens
 src/power_modes.h     the three modes + auto saver   src/ui_about.h  About pages
+src/find_core.h       Find my Reo beacon + ring (PC-tested)
 tools/  host/  tests/ face exporter, PC harnesses, unit tests      docs/previews/  images drawn by the firmware code
 ```

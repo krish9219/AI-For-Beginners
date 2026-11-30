@@ -13,7 +13,13 @@ MODES = {   # period s, screen-on s per wake, tail (awake, screen off) s, OLED m
 }
 MSG = (4, 10, 30)   # messages per day: light, typical, heavy
 
-def life(mode, paired=True, day=1, case="typical"):
+# Find my Reo beacon (src/find_core.h): every BEACON_S[mode] seconds the pet starts BLE (~0.3 s) and advertises for 1 s.
+# [A] CPU at 80 MHz with peripherals + ~2 mA average radio duty for 60 ms advertising events. On by default.
+BEACON_S = {"Normal": 30, "Battery saver": 60, "Deep saver": 180}
+BEACON_MAH = (0.3 + 1.0) * (bl.I_CPU_PERI + 2.0) / 3600.0
+def beacon_ma(mode): return 86400.0 / BEACON_S[mode] * BEACON_MAH / 24.0
+
+def life(mode, paired=True, day=1, case="typical", find=True):
     p = MODES[mode]
     bl.PERIOD_S = p["period"]
     bl.I_OLED_ON = p["oled"]
@@ -21,7 +27,7 @@ def life(mode, paired=True, day=1, case="typical"):
     wakes, msgs = p["wakes"][day], MSG[day]
     games = 0 if p["games"] == 0 else (0, p["games"], 45)[day]
     use = wakes * bl.per_wake_mah(p["screen"], p["tail"]) + msgs * bl.per_wake_mah(9, p["tail"]) + games * bl.per_game_min_mah()
-    avg = bl.peek_avg(case, paired) + use / 24.0
+    avg = bl.peek_avg(case, paired) + use / 24.0 + (beacon_ma(mode) if find else 0.0)
     return avg, bl.USABLE_MAH / avg / 24.0
 
 if __name__ == "__main__":
@@ -29,8 +35,9 @@ if __name__ == "__main__":
     for m, p in MODES.items():
         row = [life(m, True, d)[1] for d in range(3)]
         un = life(m, False, 1)[1]
-        bl.PERIOD_S = p["period"]; idle = bl.USABLE_MAH / bl.peek_avg("typical", True) / 24
+        bl.PERIOD_S = p["period"]; idle = bl.USABLE_MAH / (bl.peek_avg("typical", True) + beacon_ma(m)) / 24
         print(f"{m:15s} {row[0]:12.1f} d {row[1]:8.1f} d {row[2]:8.1f} d   {un:15.1f} d   {idle:10.1f} d")
+    print("\nFind my Reo beacon OFF (typical day, paired): " + ";  ".join(f"{m} {life(m, True, 1, find=False)[1]:.1f} d" for m in MODES))
     print("\nhardware range (typical day, paired): ", end="")
     for m in MODES:
         v = [life(m, True, 1, c)[1] for c in bl.BOARD]

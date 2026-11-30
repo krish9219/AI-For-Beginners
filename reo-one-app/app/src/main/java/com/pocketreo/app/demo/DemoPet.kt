@@ -37,6 +37,8 @@ class DemoPet(private val scope: CoroutineScope, startVersion: FwVersion = FwVer
     private var partnerAwake = true
     private var mood = -1; private var moodUntil = 0L
     private var autoLevel = 0
+    private var findOff = false; private var ringUntil = 0L
+    val ringing get() = System.currentTimeMillis() < ringUntil
     private var otaJob: Job? = null
     private val history = ArrayList<ChatMessage>()
 
@@ -122,7 +124,7 @@ class DemoPet(private val scope: CoroutineScope, startVersion: FwVersion = FwVer
         val shown = if (System.currentTimeMillis() < moodUntil && mood >= 0) mood else face
         val st = ExtFrame.Status(battery.toInt(), (3300 + battery * 9).toInt(), usb, charge, switchOn, true, devMode, battery <= 15,
             history.any { it.delivery == Delivery.Sending }, powerMode, effMode(), autoLevel, sound, motionWakeOff, msgQuiet, autoSaverOff,
-            history.count { !it.sent && !it.read }, minOf(history.size, 8), pairingDate, wins, losses, partnerAwake, shown)
+            history.count { !it.sent && !it.read }, minOf(history.size, 8), pairingDate, wins, losses, partnerAwake, shown, findOff, ringing)
         val settings = SettingsFrame.parse(s12)!!
         val status = ExtFrame.parse(ExtFrame.encode(st))!!
         val info = Ota.parseInfo(Ota.encodeInfo(infoNow()))!!
@@ -147,6 +149,12 @@ class DemoPet(private val scope: CoroutineScope, startVersion: FwVersion = FwVer
 
     override suspend fun writeExt(frame: ByteArray): Boolean {
         log("write 1202: ${hex(frame)}")
+        if (frame.size == 2 && frame[0] == 0xF1.toByte() && frame[1] in 1..FindFrame.RING_MAX_S) {   // Find my Reo: ring
+            ringUntil = System.currentTimeMillis() + frame[1] * 1000L; log("demo: ringing for ${frame[1]} s"); publish()
+            scope.launch { delay(frame[1] * 1000L + 50); publish() }
+            return true
+        }
+        if (frame.size == 2 && frame[0] == 0xF0.toByte() && frame[1].toInt() == 0) { ringUntil = 0; log("demo: ring stopped"); publish(); return true }
         if (!ExtFrame.validWrite(frame)) { log("demo: frame rejected"); return false }
         val m = frame[1].toInt()
         if (m and 1 != 0 && (frame[2] < 3 || devMode)) powerMode = PowerMode.entries[frame[2].toInt()]
@@ -154,6 +162,7 @@ class DemoPet(private val scope: CoroutineScope, startVersion: FwVersion = FwVer
         if (m and 4 != 0) motionWakeOff = frame[4].toInt() == 1
         if (m and 8 != 0) msgQuiet = frame[5].toInt() == 1
         if (m and 16 != 0) autoSaverOff = frame[6].toInt() == 1
+        if (m and 32 != 0) findOff = frame[7].toInt() == 1
         delay(120); publish(); return true
     }
 

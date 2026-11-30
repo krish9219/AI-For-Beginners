@@ -100,7 +100,7 @@ enum class ChargeState { NotCharging, Charging, Full }
 /** v3.2 extended status (read, 24 bytes) and settings (write, 8 bytes). */
 object ExtFrame {
     const val VERSION = 0x01
-    const val M_POWER = 1; const val M_SOUND = 2; const val M_MOTION = 4; const val M_QUIET = 8; const val M_AUTOSAVER = 16
+    const val M_POWER = 1; const val M_SOUND = 2; const val M_MOTION = 4; const val M_QUIET = 8; const val M_AUTOSAVER = 16; const val M_FIND = 32
 
     data class Status(
         val batteryPct: Int, val batteryMv: Int, val usb: Boolean, val charge: ChargeState, val switchOn: Boolean,
@@ -109,6 +109,7 @@ object ExtFrame {
         val sound: Boolean, val motionWakeOff: Boolean, val msgQuiet: Boolean, val autoSaverOff: Boolean,
         val unread: Int, val inboxCount: Int, val pairingDate: Long, val wins: Int, val losses: Int,
         val peerOnline: Boolean, val shownFace: Int,
+        val findOff: Boolean = false, val ringing: Boolean = false,
     )
 
     fun parse(b: ByteArray): Status? {
@@ -118,7 +119,7 @@ object ExtFrame {
         return Status(b.u8(1), b.u16(2), f and 1 != 0, charge, f and 8 != 0, f and 16 != 0, f and 32 != 0, f and 64 != 0,
             f and 128 != 0, PowerMode.entries[b.u8(5).coerceIn(0, 3)], PowerMode.entries[b.u8(6).coerceIn(0, 3)], b.u8(7),
             b.u8(8) == 1, b.u8(9) == 1, b.u8(10) == 1, b.u8(11) == 1, b.u8(12), b.u8(13), b.u32(14), b.u16(18), b.u16(20),
-            b.u8(22) == 1, b.u8(23))
+            b.u8(22) and 1 != 0, b.u8(23), b.u8(22) and 2 != 0, b.u8(22) and 4 != 0)
     }
 
     fun encode(s: Status): ByteArray {
@@ -131,22 +132,49 @@ object ExtFrame {
         b[8] = s.sound.b(); b[9] = s.motionWakeOff.b(); b[10] = s.msgQuiet.b(); b[11] = s.autoSaverOff.b()
         b[12] = s.unread.toByte(); b[13] = s.inboxCount.toByte(); b.put32(14, s.pairingDate)
         b[18] = s.wins.toByte(); b[19] = (s.wins shr 8).toByte(); b[20] = s.losses.toByte(); b[21] = (s.losses shr 8).toByte()
-        b[22] = s.peerOnline.b(); b[23] = s.shownFace.toByte()
+        b[22] = ((if (s.peerOnline) 1 else 0) or (if (s.findOff) 2 else 0) or (if (s.ringing) 4 else 0)).toByte(); b[23] = s.shownFace.toByte()
         return b
     }
 
     fun write(mask: Int, power: PowerMode = PowerMode.Normal, sound: Boolean = false, motionWakeOff: Boolean = false,
-              msgQuiet: Boolean = false, autoSaverOff: Boolean = false): ByteArray {
-        require(mask in 1..0x1f)
+              msgQuiet: Boolean = false, autoSaverOff: Boolean = false, findOff: Boolean = false): ByteArray {
+        require(mask in 1..0x3f)
         return byteArrayOf(VERSION.toByte(), mask.toByte(), power.ordinal.toByte(), sound.b(), motionWakeOff.b(), msgQuiet.b(),
-            autoSaverOff.b(), 0)
+            autoSaverOff.b(), findOff.b())
     }
 
     /** Mirror of the firmware's write validation (ExtCallbacks::onWrite). */
-    fun validWrite(p: ByteArray): Boolean = p.size == 8 && p.u8(0) == VERSION && p.u8(1) != 0 && (p.u8(1) and 0x1f.inv()) == 0 &&
-            p.u8(2) <= 3 && p.u8(3) <= 1 && p.u8(4) <= 1 && p.u8(5) <= 1 && p.u8(6) <= 1 && p.u8(7) == 0
+    fun validWrite(p: ByteArray): Boolean = p.size == 8 && p.u8(0) == VERSION && p.u8(1) != 0 && (p.u8(1) and 0x3f.inv()) == 0 &&
+            p.u8(2) <= 3 && p.u8(3) <= 1 && p.u8(4) <= 1 && p.u8(5) <= 1 && p.u8(6) <= 1 && p.u8(7) <= 1
 
     private fun Boolean.b(): Byte = (if (this) 1 else 0).toByte()
+}
+
+/**
+ * Find my Reo (firmware src/find_core.h). The pet advertises a beacon for 1 s every 30 / 60 / 180 s (by power mode).
+ * The owner's bonded phone may connect during a beacon and write a ring command to …1202.
+ */
+object FindFrame {
+    const val COMPANY = 0xFFFF
+    const val RING_MAX_S = 60
+    fun beaconPeriodS(m: PowerMode): Int = when (m) { PowerMode.Normal -> 30; PowerMode.Saver -> 60; PowerMode.Deep -> 180; PowerMode.AlwaysOn -> 15 }
+
+    data class Beacon(val id: String, val batteryPct: Int, val charging: Boolean, val ringing: Boolean, val lowBattery: Boolean)
+
+    /** [data] is the manufacturer record after the company ID, as Android's ScanRecord returns it (9 bytes). */
+    fun parseBeacon(data: ByteArray?): Beacon? {
+        if (data == null || data.size != 9 || data[0] != 'R'.code.toByte() || data[1] != 'e'.code.toByte() || data.u8(2) != 1) return null
+        val id = (3..6).joinToString("") { "%02X".format(data.u8(it)) }
+        val f = data.u8(8)
+        return Beacon(id, data.u8(7).coerceAtMost(100), f and 1 != 0, f and 2 != 0, f and 4 != 0)
+    }
+
+    fun ring(seconds: Int): ByteArray { require(seconds in 1..RING_MAX_S); return byteArrayOf(0xF1.toByte(), seconds.toByte()) }
+    fun stop(): ByteArray = byteArrayOf(0xF0.toByte(), 0)
+
+    /** Rough distance band from the received signal strength (it varies a lot with pockets, bags and bodies). */
+    enum class Band { VeryClose, Near, Far }
+    fun band(rssi: Int): Band = when { rssi >= -60 -> Band.VeryClose; rssi >= -78 -> Band.Near; else -> Band.Far }
 }
 
 /** Messages: one inbox entry per read; commands; notify events. */

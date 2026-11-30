@@ -290,9 +290,9 @@
     <string name="running_in">%1$s பயன்முறையில் இயங்குகிறது</string>
     <string name="auto_saver_active">பேட்டரி குறைவாக உள்ளதால் தானியங்கிச் சேமிப்பான் இயக்கத்தில் உள்ளது</string>
     <string name="choose_mode">ஒரு பயன்முறையைத் தேர்ந்தெடுங்கள்</string>
-    <string name="pm_normal_days">சுமார் 2 நாட்கள் · 1.5 முதல் 2.5 நாட்கள்</string>
-    <string name="pm_saver_days">சுமார் 3.7 நாட்கள் · 2.1 முதல் 4.8 நாட்கள்</string>
-    <string name="pm_deep_days">சுமார் 11 நாட்கள் · 7.5 முதல் 13.6 நாட்கள்</string>
+    <string name="pm_normal_days">சுமார் 2 நாட்கள் · 1.4 முதல் 2.2 நாட்கள்</string>
+    <string name="pm_saver_days">சுமார் 3.4 நாட்கள் · 2.0 முதல் 4.3 நாட்கள்</string>
+    <string name="pm_deep_days">சுமார் 10 நாட்கள் · 7.0 முதல் 12.3 நாட்கள்</string>
     <string name="pm_normal_detail">ஒவ்வொரு 3 வினாடிக்கும் செய்திகளைச் சரிபார்க்கும் · திரை 10 வினாடிகள் இயக்கத்தில் · முழு ஒளிர்வு</string>
     <string name="pm_saver_detail">ஒவ்வொரு 6 வினாடிக்கும் சரிபார்க்கும் · திரை 8 வினாடிகள் இயக்கத்தில் · நடுத்தர ஒளிர்வு</string>
     <string name="pm_deep_detail">ஒவ்வொரு 20 வினாடிக்கும் சரிபார்க்கும், எனவே செய்திகள் வரச் சுமார் 10 வினாடிகள் ஆகும் · திரை 5 வினாடிகள் இயக்கத்தில் · குறைந்த ஒளிர்வு</string>
@@ -320,7 +320,7 @@
     <string name="source_file">கோப்பிலிருந்து</string>
     <string name="source_server">%1$s-இலிருந்து</string>
     <string name="whats_new">புதியவை</string>
-    <string name="notes_3_2_0">Reo One ஆப்புக்கான ஆதரவு: ஃபோனிலிருந்து நேரலை நிலை, பவர் பயன்முறைகள், செய்திகள். App Pair-க்குப் பிறகு விரைவான இணைப்பு. நிலைத்தன்மை மேம்பாடுகள்.</string>
+    <string name="notes_3_2_0">Reo One ஆப்புக்கான ஆதரவு: ஃபோனிலிருந்து நேரலை நிலை, பவர் பயன்முறைகள், செய்திகள். என் Reo-வைக் கண்டுபிடி: உங்கள் Reo கடைசியாக எங்கே இருந்தது எனப் பார்த்து, அதை ஒலிக்க வையுங்கள். App Pair-க்குப் பிறகு விரைவான இணைப்பு. நிலைத்தன்மை மேம்பாடுகள்.</string>
     <string name="notes_file">கோப்பிலிருந்து நிறுவப்பட்டது (டெவலப்பர்)</string>
     <string name="signed_ok">Pocket Reo கையொப்பமிட்டது</string>
     <string name="signed_bad">அதிகாரப்பூர்வக் கையொப்பம் இல்லை</string>
@@ -466,7 +466,7 @@
     <string name="no_ble_title">இந்த ஃபோனில் புளூடூத் LE இல்லை</string>
     <string name="no_ble_body">Pocket Reo-வுடன் தொடர்புகொள்ள Reo One-க்குப் புளூடூத் LE தேவை. இருந்தாலும் நீங்கள் டெமோ Reo-வைப் பயன்படுத்தலாம்.</string>
     <string name="allow_bt_title">புளூடூத்தை அனுமதிக்கவும்</string>
-    <string name="allow_bt_body">Reo One புளூடூத்தை உங்கள் Reo-வைக் கண்டறிந்து அதனுடன் தொடர்புகொள்ள மட்டுமே பயன்படுத்தும். உங்கள் இருப்பிடத்தைக் கண்டறிய ஒருபோதும் பயன்படுத்தாது.</string>
+    <string name="allow_bt_body">Reo One புளூடூத்தை உங்கள் Reo-வைக் கண்டறிந்து அதனுடன் தொடர்புகொள்ளப் பயன்படுத்தும், உங்கள் இருப்பிடத்தை உங்கள் ஃபோன் அதைக் கடைசியாக எங்கே பார்த்தது என நினைவில் வைக்க மட்டுமே பயன்படுத்தும் (என் Reo-வைக் கண்டுபிடி). இரண்டும் இந்த ஃபோனிலேயே இருக்கும்.</string>
     <string name="allow">அனுமதி</string>
     <string name="bt_off_title">புளூடூத்தை இயக்கவும்</string>
     <string name="bt_off_body">இந்த ஃபோனில் புளூடூத் முடக்கத்தில் உள்ளது.</string>
@@ -579,4 +579,54 @@
     <string name="nfc_e_failed">சேமிக்க முடியவில்லை. ஃபோனை அசையாமல் வைத்து மீண்டும் முயலவும்.</string>
     <string name="nfc_upi_note">UPI இணைப்புகள் Android ஃபோன்களில் பணம் செலுத்தும் ஆப்பைத் திறக்கும். iPhone-இல் திறக்காமல் போகலாம்.</string>
     <string name="nfc_cancel">நிறுத்து</string>
+    <string name="qa_find">கண்டுபிடி</string>
+    <string name="find_title">என் Reo-வைக் கண்டுபிடி</string>
+    <string name="find_sub">கடைசியாக எங்கே இருந்தது, அதை ஒலிக்க வையுங்கள்</string>
+    <string name="find_searching">உங்கள் Reo-வின் சிக்னலுக்காகக் காத்திருக்கிறது…</string>
+    <string name="find_not_heard">இப்போது அருகில் இல்லை</string>
+    <string name="find_not_heard_body">உங்கள் Reo ஒவ்வொரு 30 வினாடிக்கும் சிக்னல் அனுப்பும் (பேட்டரி சேமிப்பானில் ஒவ்வொரு நிமிடமும், ஆழ்ந்த சேமிப்பானில் ஒவ்வொரு 3 நிமிடமும்). இந்தத் திரையைத் திறந்தே வையுங்கள், அல்லது அது கடைசியாக எங்கே இருந்தது எனக் கீழே பாருங்கள்.</string>
+    <string name="find_very_close">மிக அருகில்</string>
+    <string name="find_near">அருகில்</string>
+    <string name="find_far">தொலைவில்</string>
+    <string name="find_hint_warmer">சுற்றி நடங்கள்: நீங்கள் நெருங்க நெருங்க வட்டம் பெரிதாகும்.</string>
+    <string name="find_heard_ago">கடைசி சிக்னல் %1$s</string>
+    <string name="find_beacon_off_note">உங்கள் Reo-வின் \"என் Reo-வைக் கண்டுபிடி\" சிக்னல் முடக்கத்தில் உள்ளது. உங்கள் ஃபோன் அதைக் கண்டுபிடிக்க, கீழே அதை இயக்குங்கள்.</string>
+    <string name="find_ring">Reo-வை ஒலிக்க வை</string>
+    <string name="find_ring_stop">ஒலியை நிறுத்து</string>
+    <string name="find_waiting">உங்கள் Reo-வின் சிக்னலுக்காகக் காத்திருக்கிறது…</string>
+    <string name="find_connecting">இணைக்கிறது…</string>
+    <string name="find_ringing">ஒலிக்கிறது! சத்தம் வரும் திசையில் செல்லுங்கள்.</string>
+    <string name="find_ring_failed">உங்கள் Reo-வை அடைய முடியவில்லை. அருகில் சென்று மீண்டும் முயலவும்.</string>
+    <string name="find_last_seen">கடைசியாகப் பார்த்தது</string>
+    <string name="find_last_seen_never">இன்னும் பார்க்கவில்லை. உங்கள் Reo-வின் அருகில் ஒருமுறை இந்தத் திரையைத் திறங்கள், அது எங்கே உள்ளது என்பதை ஆப் நினைவில் வைக்கும்.</string>
+    <string name="find_last_seen_acc">சுமார் %1$d மீட்டருக்குள்</string>
+    <string name="find_last_seen_via_app">ஆப்புடன் இணைந்திருந்தபோது</string>
+    <string name="find_demo_place">டெமோ இடம்</string>
+    <string name="find_distance">உங்களிடமிருந்து சுமார் %1$s தொலைவில்</string>
+    <string name="find_open_maps">மேப்பில் திற</string>
+    <string name="find_directions">வழி காட்டு</string>
+    <string name="find_loc_off_title">இருப்பிடத்தை அனுமதிக்கவும்</string>
+    <string name="find_loc_off_body">உங்கள் Reo-வில் GPS இல்லை. உங்கள் ஃபோன் Reo-வின் சிக்னலைக் கேட்கும் ஒவ்வொரு முறையும் ஃபோன் எங்கே இருந்தது என்பதை ஆப் நினைவில் வைக்கும், எனவே அதற்கு உங்கள் இருப்பிடம் தேவை. அது இந்த ஃபோனிலேயே இருக்கும்.</string>
+    <string name="find_allow">இருப்பிடத்தை அனுமதி</string>
+    <string name="find_sec_settings">அமைப்புகள்</string>
+    <string name="find_beacon">\"என் Reo-வைக் கண்டுபிடி\" சிக்னல்</string>
+    <string name="find_beacon_sub" formatted="false">உங்கள் ஃபோன் கண்டுபிடிக்க, உங்கள் Reo ஒரு சிறிய சிக்னல் அனுப்பும். சுமார் 10% பேட்டரியைப் பயன்படுத்தும்.</string>
+    <string name="find_watch">பின்னணியில் கவனி</string>
+    <string name="find_watch_sub">ஒவ்வொரு 15 நிமிடமும் சரிபார்த்து, உங்கள் Reo கடைசியாக எங்கே இருந்தது என்பதைப் புதுப்பிக்கும். \"எப்போதும்\" இருப்பிட அனுமதி தேவை.</string>
+    <string name="find_alert">விட்டுச்சென்ற எச்சரிக்கை</string>
+    <string name="find_alert_sub">உங்கள் Reo உங்களுடன் இருந்து இப்போது இல்லையென்றால் சொல்லும் (ஆழ்ந்த சேமிப்பானில் அல்ல)</string>
+    <string name="find_how_title">\"என் Reo-வைக் கண்டுபிடி\" எப்படி வேலை செய்கிறது</string>
+    <string name="find_how_1">உங்கள் Reo ஒவ்வொரு 30 வினாடிக்கும் ஒரு சிறிய புளூடூத் சிக்னலை அனுப்பும் (பேட்டரி சேமிப்பானில் ஒவ்வொரு நிமிடமும், ஆழ்ந்த சேமிப்பானில் ஒவ்வொரு 3 நிமிடமும்).</string>
+    <string name="find_how_2">உங்கள் ஃபோன் அதைக் கேட்கும்போது, உங்கள் ஃபோன் எங்கே உள்ளது என்பதை ஆப் சேமிக்கும். அந்த இடமே \"கடைசியாகப் பார்த்தது\" கீழ் தெரியும். Reo-வில் சொந்த GPS இல்லை.</string>
+    <string name="find_how_3">அருகில் இருக்கும்போது, நீங்கள் எவ்வளவு நெருக்கமாக இருக்கிறீர்கள் என்பதை வட்டம் காட்டும், \"Reo-வை ஒலிக்க வை\" அழுத்தினால் அது ஒலிக்கும், அதிரும், \"Here I am!\" எனக் காட்டும், முடக்கத்தில் இருந்தாலும். நிறுத்த உங்கள் Reo-வைத் தொடுங்கள்.</string>
+    <string name="find_how_4">உங்கள் ஃபோனால் மட்டுமே அதை ஒலிக்க வைக்க முடியும். வீட்டுக்குள் புளூடூத் சுமார் 10 முதல் 30 மீட்டர் வரை செல்லும், எனவே கடைசி இடம் ஏறக்குறைய அந்த அளவுக்குத் துல்லியமானது, கூடவே உங்கள் ஃபோனின் சொந்தத் துல்லியமும்.</string>
+    <string name="find_channel">என் Reo-வைக் கண்டுபிடி</string>
+    <string name="find_channel_desc">உங்கள் Reo-வை எங்காவது விட்டுவந்திருக்கலாம் எனும்போது சொல்லும்</string>
+    <string name="find_left_title">%1$s-ஐ விட்டுவிட்டு வந்துவிட்டீர்களா?</string>
+    <string name="h_find_t">என் Reo-வைக் கண்டுபிடி</string>
+    <string name="h_find_b" formatted="false">என் Reo → என் Reo-வைக் கண்டுபிடி பகுதியில், உங்கள் ஃபோன் உங்கள் Reo-வைக் கடைசியாக எங்கே கேட்டது, நெருங்கும்போது பெரிதாகும் ஒரு வட்டம், அதை ஒலிக்க வைக்கும் ஒரு பொத்தான் (முடக்கத்தில் இருந்தாலும்) ஆகியவை தெரியும். உங்கள் Reo-வில் GPS இல்லை: அந்த நேரத்தில் உங்கள் ஃபோன் இருந்த இடமே அந்த இடம். இந்தச் சிக்னல் சுமார் 10% பேட்டரியைப் பயன்படுத்தும், அங்கேயே அதை முடக்கலாம்.</string>
+    <plurals name="find_left_body">
+        <item quantity="one">உங்கள் ஃபோன் அதைக் கடைசியாக %1$d நிமிடத்திற்கு முன் கேட்டது. எங்கே எனப் பார்க்கத் தட்டவும்.</item>
+        <item quantity="other">உங்கள் ஃபோன் அதைக் கடைசியாக %1$d நிமிடங்களுக்கு முன் கேட்டது. எங்கே எனப் பார்க்கத் தட்டவும்.</item>
+    </plurals>
 </resources>

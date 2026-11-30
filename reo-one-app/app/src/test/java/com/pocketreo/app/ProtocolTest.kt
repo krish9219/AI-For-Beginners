@@ -37,7 +37,7 @@ class ProtocolTest {
         assertEquals(8, w.size); assertTrue(ExtFrame.validWrite(w))
         assertEquals(2, w[2].toInt()); assertEquals(1, w[5].toInt())
         val bad = w.copyOf(); bad[2] = 4; assertFalse(ExtFrame.validWrite(bad))
-        val bad2 = w.copyOf(); bad2[1] = 0x20; assertFalse(ExtFrame.validWrite(bad2))
+        val bad2 = w.copyOf(); bad2[1] = 0x40; assertFalse(ExtFrame.validWrite(bad2))   // 0x20 is the Find my Reo switch since 3.2
         val st = ExtFrame.Status(73, 3912, true, ChargeState.Charging, true, true, false, false, true, PowerMode.Saver, PowerMode.Deep, 2,
             true, false, true, false, 3, 8, 1_760_000_000, 300, 12, true, 27)
         assertEquals(st, ExtFrame.parse(ExtFrame.encode(st)))
@@ -114,5 +114,34 @@ class ProtocolTest {
         assertEquals(setOf("f5x7", "f6x10", "f10x20"), fonts.keys)
         val o = Oled(); fonts["f6x10"]!!.draw(o, 1, 28, "A")
         assertTrue(o.get(3, 21))   // the apex of 'A' (row 0 = 0x04 -> x 2 + 1)
+    }
+
+    @Test fun findMyReo() {
+        // beacon record as Android returns it (after the 0xFFFF company id): 'R' 'e' v1, id, battery, flags
+        val rec = byteArrayOf('R'.code.toByte(), 'e'.code.toByte(), 1, 0x33, 0x44, 0x55, 0x66, 87, 3)
+        val b = FindFrame.parseBeacon(rec)!!
+        assertEquals("33445566", b.id); assertEquals(87, b.batteryPct); assertTrue(b.charging && b.ringing && !b.lowBattery)
+        assertNull(FindFrame.parseBeacon(rec.copyOf(8)))
+        assertNull(FindFrame.parseBeacon(rec.copyOf().also { it[1] = 'x'.code.toByte() }))
+        assertNull(FindFrame.parseBeacon(null))
+        // ring / stop frames match the firmware's parser (find_core.h)
+        assertArrayEquals(byteArrayOf(0xF1.toByte(), 30), FindFrame.ring(30))
+        assertArrayEquals(byteArrayOf(0xF0.toByte(), 0), FindFrame.stop())
+        assertThrows(IllegalArgumentException::class.java) { FindFrame.ring(0) }
+        assertThrows(IllegalArgumentException::class.java) { FindFrame.ring(61) }
+        // beacon periods match the firmware
+        assertEquals(30, FindFrame.beaconPeriodS(PowerMode.Normal)); assertEquals(60, FindFrame.beaconPeriodS(PowerMode.Saver))
+        assertEquals(180, FindFrame.beaconPeriodS(PowerMode.Deep))
+        // the beacon switch: mask 32, byte 7; status byte 22 bits
+        val w = ExtFrame.write(ExtFrame.M_FIND, findOff = true)
+        assertEquals(32, w[1].toInt()); assertEquals(1, w[7].toInt()); assertTrue(ExtFrame.validWrite(w))
+        assertFalse(ExtFrame.validWrite(w.copyOf().also { it[7] = 2 }))
+        assertFalse(ExtFrame.validWrite(w.copyOf().also { it[1] = 64 }))
+        val st = ExtFrame.parse(ByteArray(24).also { it[0] = 1; it[22] = 6 })!!
+        assertTrue(st.findOff && st.ringing && !st.peerOnline)
+        assertEquals(st, ExtFrame.parse(ExtFrame.encode(st)))
+        // signal bands
+        assertEquals(FindFrame.Band.VeryClose, FindFrame.band(-55)); assertEquals(FindFrame.Band.Near, FindFrame.band(-70))
+        assertEquals(FindFrame.Band.Far, FindFrame.band(-90))
     }
 }

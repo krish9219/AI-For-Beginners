@@ -197,7 +197,7 @@ fun NfcScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Notice(text: String, col: Color) {
+internal fun Notice(text: String, col: Color) {
     val c = Reo.c
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(18.dp)).background(col.copy(alpha = 0.14f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.Info, null, tint = col); Spacer(Modifier.width(10.dp))

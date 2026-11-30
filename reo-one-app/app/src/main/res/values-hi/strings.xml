@@ -290,9 +290,9 @@
     <string name="running_in">%1$s में चल रहा है</string>
     <string name="auto_saver_active">बैटरी कम है, इसलिए ऑटो सेवर चालू है</string>
     <string name="choose_mode">मोड चुनें</string>
-    <string name="pm_normal_days">लगभग 2 दिन · 1.5 से 2.5 दिन</string>
-    <string name="pm_saver_days">लगभग 3.7 दिन · 2.1 से 4.8 दिन</string>
-    <string name="pm_deep_days">लगभग 11 दिन · 7.5 से 13.6 दिन</string>
+    <string name="pm_normal_days">लगभग 2 दिन · 1.4 से 2.2 दिन</string>
+    <string name="pm_saver_days">लगभग 3.4 दिन · 2.0 से 4.3 दिन</string>
+    <string name="pm_deep_days">लगभग 10 दिन · 7.0 से 12.3 दिन</string>
     <string name="pm_normal_detail">हर 3 सेकंड में संदेश देखता है · स्क्रीन 10 सेकंड चालू रहती है · पूरी चमक</string>
     <string name="pm_saver_detail">हर 6 सेकंड में देखता है · स्क्रीन 8 सेकंड चालू रहती है · मध्यम चमक</string>
     <string name="pm_deep_detail">हर 20 सेकंड में देखता है, इसलिए संदेश में लगभग 10 सेकंड लगते हैं · स्क्रीन 5 सेकंड चालू रहती है · कम चमक</string>
@@ -320,7 +320,7 @@
     <string name="source_file">फ़ाइल से</string>
     <string name="source_server">%1$s से</string>
     <string name="whats_new">नया क्या है</string>
-    <string name="notes_3_2_0">Reo One ऐप के लिए सपोर्ट: फ़ोन से लाइव स्थिति, पावर मोड और संदेश। App Pair के बाद तेज़ कनेक्शन। स्थिरता में सुधार।</string>
+    <string name="notes_3_2_0">Reo One ऐप के लिए सपोर्ट: फ़ोन से लाइव स्थिति, पावर मोड और संदेश। मेरा Reo ढूँढें: देखें कि आपका Reo आख़िरी बार कहाँ दिखा था और उसकी घंटी बजाएँ। App Pair के बाद तेज़ कनेक्शन। स्थिरता में सुधार।</string>
     <string name="notes_file">फ़ाइल से इंस्टॉल किया गया (डेवलपर)</string>
     <string name="signed_ok">Pocket Reo द्वारा साइन किया गया</string>
     <string name="signed_bad">आधिकारिक रूप से साइन नहीं</string>
@@ -466,7 +466,7 @@
     <string name="no_ble_title">इस फ़ोन में ब्लूटूथ LE नहीं है</string>
     <string name="no_ble_body">Pocket Reo से बात करने के लिए Reo One को ब्लूटूथ LE चाहिए। आप फिर भी डेमो Reo इस्तेमाल कर सकते हैं।</string>
     <string name="allow_bt_title">ब्लूटूथ की अनुमति दें</string>
-    <string name="allow_bt_body">Reo One ब्लूटूथ का इस्तेमाल सिर्फ़ आपके Reo को ढूँढने और उससे बात करने के लिए करता है। आपकी लोकेशन जानने के लिए कभी नहीं।</string>
+    <string name="allow_bt_body">Reo One ब्लूटूथ का इस्तेमाल आपके Reo को ढूँढने और उससे बात करने के लिए करता है, और आपकी लोकेशन का इस्तेमाल सिर्फ़ यह याद रखने के लिए कि आपके फ़ोन ने उसे आख़िरी बार कहाँ देखा था (मेरा Reo ढूँढें)। दोनों इसी फ़ोन पर रहते हैं।</string>
     <string name="allow">अनुमति दें</string>
     <string name="bt_off_title">ब्लूटूथ चालू करें</string>
     <string name="bt_off_body">इस फ़ोन पर ब्लूटूथ बंद है।</string>
@@ -579,4 +579,54 @@
     <string name="nfc_e_failed">सेव नहीं हो सका। फ़ोन स्थिर रखें और फिर से कोशिश करें।</string>
     <string name="nfc_upi_note">UPI लिंक Android फ़ोन पर पेमेंट ऐप खोलते हैं। iPhone पर शायद न खुलें।</string>
     <string name="nfc_cancel">रोकें</string>
+    <string name="qa_find">ढूँढें</string>
+    <string name="find_title">मेरा Reo ढूँढें</string>
+    <string name="find_sub">आख़िरी बार कहाँ दिखा था, और उसकी घंटी बजाएँ</string>
+    <string name="find_searching">आपके Reo के सिग्नल का इंतज़ार है…</string>
+    <string name="find_not_heard">अभी आस-पास नहीं है</string>
+    <string name="find_not_heard_body">आपका Reo हर 30 सेकंड में सिग्नल भेजता है (बैटरी सेवर में हर मिनट, डीप सेवर में हर 3 मिनट)। यह स्क्रीन खुली रखें, या नीचे देखें कि वह आख़िरी बार कहाँ दिखा था।</string>
+    <string name="find_very_close">बहुत पास</string>
+    <string name="find_near">आस-पास</string>
+    <string name="find_far">दूर</string>
+    <string name="find_hint_warmer">आस-पास चलें: जैसे-जैसे आप पास जाएँगे, गोला बड़ा होता जाएगा।</string>
+    <string name="find_heard_ago">आख़िरी सिग्नल %1$s</string>
+    <string name="find_beacon_off_note">आपके Reo का \"मेरा Reo ढूँढें\" सिग्नल बंद है। नीचे इसे चालू करें, ताकि आपका फ़ोन उसे ढूँढ सके।</string>
+    <string name="find_ring">Reo की घंटी बजाएँ</string>
+    <string name="find_ring_stop">घंटी बंद करें</string>
+    <string name="find_waiting">आपके Reo के सिग्नल का इंतज़ार है…</string>
+    <string name="find_connecting">कनेक्ट हो रहा है…</string>
+    <string name="find_ringing">घंटी बज रही है! आवाज़ की ओर जाएँ।</string>
+    <string name="find_ring_failed">आपके Reo तक नहीं पहुँच सके। पास जाकर फिर से कोशिश करें।</string>
+    <string name="find_last_seen">आख़िरी बार दिखा</string>
+    <string name="find_last_seen_never">अभी तक नहीं दिखा। एक बार अपने Reo के पास यह स्क्रीन खोलें, ऐप याद रख लेगा कि वह कहाँ है।</string>
+    <string name="find_last_seen_acc">लगभग %1$d मीटर के अंदर</string>
+    <string name="find_last_seen_via_app">ऐप से कनेक्ट होते समय</string>
+    <string name="find_demo_place">डेमो जगह</string>
+    <string name="find_distance">आपसे लगभग %1$s दूर</string>
+    <string name="find_open_maps">मैप में खोलें</string>
+    <string name="find_directions">रास्ता देखें</string>
+    <string name="find_loc_off_title">लोकेशन की अनुमति दें</string>
+    <string name="find_loc_off_body">आपके Reo में GPS नहीं है। हर बार जब आपका फ़ोन Reo का सिग्नल सुनता है, ऐप याद रखता है कि फ़ोन कहाँ था, इसलिए उसे आपकी लोकेशन चाहिए। यह इसी फ़ोन पर रहती है।</string>
+    <string name="find_allow">लोकेशन की अनुमति दें</string>
+    <string name="find_sec_settings">सेटिंग्स</string>
+    <string name="find_beacon">\"मेरा Reo ढूँढें\" सिग्नल</string>
+    <string name="find_beacon_sub" formatted="false">आपका Reo एक छोटा सिग्नल भेजता है, ताकि आपका फ़ोन उसे ढूँढ सके। लगभग 10% बैटरी लेता है।</string>
+    <string name="find_watch">बैकग्राउंड में नज़र रखें</string>
+    <string name="find_watch_sub">हर 15 मिनट में जाँचता है और अपडेट करता है कि आपका Reo आख़िरी बार कहाँ दिखा था। \"हर समय\" लोकेशन की अनुमति चाहिए।</string>
+    <string name="find_alert">पीछे छूटने की चेतावनी</string>
+    <string name="find_alert_sub">बताता है जब आपका Reo आपके साथ था और अब नहीं है (डीप सेवर में नहीं)</string>
+    <string name="find_how_title">\"मेरा Reo ढूँढें\" कैसे काम करता है</string>
+    <string name="find_how_1">आपका Reo हर 30 सेकंड में एक छोटा ब्लूटूथ सिग्नल भेजता है (बैटरी सेवर में हर मिनट, डीप सेवर में हर 3 मिनट)।</string>
+    <string name="find_how_2">जब आपका फ़ोन उसे सुनता है, ऐप सेव कर लेता है कि आपका फ़ोन कहाँ है। यही जगह \"आख़िरी बार दिखा\" में दिखती है। Reo में खुद GPS नहीं है।</string>
+    <string name="find_how_3">पास होने पर गोला दिखाता है कि आप कितने क़रीब हैं, और \"Reo की घंटी बजाएँ\" से वह बजता है, काँपता है और \"Here I am!\" दिखाता है, म्यूट होने पर भी। रोकने के लिए अपने Reo को छुएँ।</string>
+    <string name="find_how_4">सिर्फ़ आपका फ़ोन ही उसकी घंटी बजा सकता है। घर के अंदर ब्लूटूथ लगभग 10 से 30 मीटर तक पहुँचता है, इसलिए आख़िरी जगह लगभग इतनी ही सटीक होती है, साथ में आपके फ़ोन की अपनी सटीकता।</string>
+    <string name="find_channel">मेरा Reo ढूँढें</string>
+    <string name="find_channel_desc">बताता है जब शायद आप अपना Reo कहीं भूल आए हों</string>
+    <string name="find_left_title">क्या आप %1$s को पीछे छोड़ आए?</string>
+    <string name="h_find_t">मेरा Reo ढूँढें</string>
+    <string name="h_find_b" formatted="false">मेरा Reo → मेरा Reo ढूँढें में दिखता है कि आपके फ़ोन ने आपके Reo को आख़िरी बार कहाँ सुना था, एक गोला जो पास जाने पर बड़ा होता है, और एक बटन जिससे उसकी घंटी बजती है (म्यूट होने पर भी)। आपके Reo में GPS नहीं है: जगह वही है जहाँ उस समय आपका फ़ोन था। यह सिग्नल लगभग 10% बैटरी लेता है और वहीं से बंद किया जा सकता है।</string>
+    <plurals name="find_left_body">
+        <item quantity="one">आपके फ़ोन ने उसे आख़िरी बार %1$d मिनट पहले सुना था। देखने के लिए टैप करें कि कहाँ।</item>
+        <item quantity="other">आपके फ़ोन ने उसे आख़िरी बार %1$d मिनट पहले सुना था। देखने के लिए टैप करें कि कहाँ।</item>
+    </plurals>
 </resources>

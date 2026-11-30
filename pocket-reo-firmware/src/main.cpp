@@ -34,6 +34,7 @@
 #include "ota_pubkey.h"
 #include "power_modes.h"
 #include "ui_about.h"
+#include "find_core.h"
 constexpr int ABOUT_PAGES = UiAbout::PAGES;
 
 // Keep a freshly installed image on probation until it has run healthily for 8 s (see otaTick).
@@ -197,7 +198,8 @@ uint8_t soundHead = 0, soundTail = 0, soundCount = 0;
 uint32_t soundNoteUntil = 0;
 bool soundPlaying = false;
 
-bool soundOn() { return cfg.sound != 0; }
+uint32_t ringUntil = 0;           // Find my Reo: ringing until this time (0 = not ringing). A ring sounds even when muted.
+bool soundOn() { return cfg.sound != 0 || ringUntil != 0; }
 
 void soundSilence() {
     ledcWriteTone(REO_SOUND_CHANNEL,0);
@@ -339,6 +341,7 @@ inline void doHold(uint32_t now) {
     }
 }
 
+void stopRing(uint32_t now);   // Find my Reo (defined with the BLE code)
 void touchTick(uint32_t now) {
     const bool level = digitalRead(REO_TOUCH_PIN) == HIGH;
     if (level) ++touchHighSamples;
@@ -347,6 +350,11 @@ void touchTick(uint32_t now) {
         // ever reaches GPIO 4 at all, even if wake() then failed.
         Serial.printf("Reo: touch level %d->%d\n", touchPrev ? 1 : 0, level ? 1 : 0);
         touchPrev = level;
+        if (level && ringUntil) {                        // a touch while ringing means "found it": stop, nothing else
+            stopRing(now);
+            touchHighSince = 0; holdFired = false; tapAccepted = false;
+            return;
+        }
         if (level) {
             touchHighSince = now; holdFired = false;
             tapAccepted = handleTap(now); return;
@@ -992,6 +1000,21 @@ uint16_t appHandle = 0xffff;
 struct AppWrite { AppFrame frame; uint32_t epoch; uint16_t handle; };
 constexpr uint32_t APP_MS = 60000;
 
+// ---------------------------------------------------------------- Find my Reo (find_core.h): beacon + ring
+// Outside App Pair the pet now advertises briefly every Find::periodS() seconds so the owner's phone can see where it
+// is and ask it to ring. Only a phone that already bonded through App Pair can connect during a beacon, and that
+// "find connection" may only ring / stop ringing. The switch is kept in its own flash key (Config layout unchanged).
+bool findOff = false;                 // owner switched the beacon off in the app
+bool phoneKnown = false;              // a phone has bonded through App Pair at least once (no phone: no beacon)
+volatile bool phoneBondedNow = false; // set from the BLE task, saved by findTick()
+bool findAdv = false;                 // a find beacon is on the air
+uint32_t findAdvUntil = 0, nextBeaconAt = 0;
+volatile uint32_t findConnAt = 0;
+volatile uint16_t findHandle = 0xffff;
+volatile uint8_t ringReqS = 0;
+volatile bool ringStopReq = false;
+uint32_t ringNoteAt = 0;
+
 uint32_t appTime(const AppFrame &f) {
     return uint32_t(f.b[8]) | uint32_t(f.b[9])<<8 |
            uint32_t(f.b[10])<<16 | uint32_t(f.b[11])<<24;
@@ -1016,6 +1039,9 @@ class AppServerCallbacks : public NimBLEServerCallbacks {
         portENTER_CRITICAL(&appMux);
         allow = appWindow && appHandle == 0xffff;
         if (allow) appHandle = desc->conn_handle;
+        else if (findAdv && !appWindow && findHandle == 0xffff) {   // a find connection (must prove its bond, see below)
+            allow = true; findHandle = desc->conn_handle; findConnAt = millis();
+        }
         portEXIT_CRITICAL(&appMux);
         if (!allow) s->disconnect(desc->conn_handle);
     }
@@ -1024,19 +1050,23 @@ class AppServerCallbacks : public NimBLEServerCallbacks {
         otaAbortOnDisconnect();
         portENTER_CRITICAL(&appMux);
         if (appHandle == desc->conn_handle) appHandle = 0xffff;
+        if (findHandle == desc->conn_handle) findHandle = 0xffff;
         portEXIT_CRITICAL(&appMux);
     }
 
     uint32_t onPassKeyRequest() override {
         portENTER_CRITICAL(&appMux);
+        const bool open = appWindow;
         const uint32_t pin = passkey;
         portEXIT_CRITICAL(&appMux);
-        return pin;
+        // New pairing only through App Pair: during a find beacon, a fresh random key that nobody can see makes it fail.
+        return open ? pin : 100000 + (esp_random() % 900000);
     }
 
     void onAuthenticationComplete(ble_gap_conn_desc *desc) override {
         if (!desc->sec_state.encrypted || !desc->sec_state.authenticated ||
             !desc->sec_state.bonded) bleServer->disconnect(desc->conn_handle);
+        else if (appWindow && desc->conn_handle == appHandle) phoneBondedNow = true;
     }
 };
 
@@ -1078,7 +1108,7 @@ AppValueCallbacks valueCallbacks;
 // ---------------------------------------------------------------- v3.2 app protocol: status + extra settings + messages
 // Same rules as the settings characteristic: bonded, authenticated, encrypted link, App Pair window open, the one allowed
 // connection. BLE callbacks only copy bytes; everything is applied in appTick() on the main loop.
-constexpr uint8_t EXT_VERSION = 0x01, EXT_MASK = 0x1f;
+constexpr uint8_t EXT_VERSION = 0x01, EXT_MASK = 0x3f;
 struct ExtFrame { uint8_t b[24]; };
 ExtFrame extSnapshot = {};
 uint8_t extPending[8] = {};
@@ -1103,9 +1133,20 @@ public:
     void onWrite(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
         const auto v = c->getValue();
         const uint8_t *p = reinterpret_cast<const uint8_t *>(v.data());
+        uint8_t secs = 0;
+        const Find::Cmd fc = Find::parse(p,v.size(),secs);
+        if (fc != Find::None) {                      // ring / stop: the owner's bonded phone, on a find or app connection
+            portENTER_CRITICAL(&appMux);
+            if (desc->sec_state.encrypted && desc->sec_state.authenticated && desc->sec_state.bonded &&
+                (desc->conn_handle == findHandle || (appWindow && desc->conn_handle == appHandle))) {
+                if (fc == Find::Ring) ringReqS = secs; else ringStopReq = true;
+            }
+            portEXIT_CRITICAL(&appMux);
+            return;
+        }
         portENTER_CRITICAL(&appMux);
         if (bleAuthorizedApp(desc) && v.size() == sizeof extPending && p[0] == EXT_VERSION && p[1] && !(p[1] & ~EXT_MASK) &&
-            p[2] <= 3 && p[3] <= 1 && p[4] <= 1 && p[5] <= 1 && p[6] <= 1 && p[7] == 0) {
+            p[2] <= 3 && p[3] <= 1 && p[4] <= 1 && p[5] <= 1 && p[6] <= 1 && p[7] <= 1) {
             memcpy(extPending,p,sizeof extPending); extHasPending = true; appActivityAt = millis();
         }
         portEXIT_CRITICAL(&appMux);
@@ -1323,8 +1364,8 @@ void otaTick(uint32_t now) {
     }
 }
 
-bool openApp(uint32_t now) {
-    if (!appQueue) { show("BLE queue unavailable",now); return false; }
+// Starts the BLE stack and creates the services once (App Pair and the find beacon share them).
+void bleInit() {
     if (!bleServer) {
         NimBLEDevice::init("Pocket Reo");
         NimBLEDevice::setMTU(247);   // 244-byte payloads: ~20-50 kB/s on a phone link
@@ -1366,9 +1407,46 @@ bool openApp(uint32_t now) {
             NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN);
         otaDev->setCallbacks(&otaDevCallbacks);
         otaSvc->start();
-        NimBLEDevice::getAdvertising()->addServiceUUID(REO_SETTINGS_SERVICE);
-        NimBLEDevice::getAdvertising()->setScanResponse(true);
+        NimBLEDevice::getAdvertising()->setMinInterval(Find::ADV_INTERVAL_MS * 16 / 10);   // units of 0.625 ms
+        NimBLEDevice::getAdvertising()->setMaxInterval(Find::ADV_INTERVAL_MS * 16 / 10);
     }
+}
+
+// Advertising for App Pair: the settings service, name in the scan response.
+void setAdvPairing() {
+    auto *adv = NimBLEDevice::getAdvertising();
+    adv->stop();
+    NimBLEAdvertisementData ad, sr;
+    ad.setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
+    ad.setCompleteServices(NimBLEUUID(REO_SETTINGS_SERVICE));
+    sr.setName("Pocket Reo");
+    adv->setAdvertisementData(ad);
+    adv->setScanResponseData(sr);
+    adv->setScanResponse(true);
+}
+
+// Advertising for the find beacon: flags + manufacturer record + name in one packet, no scan response.
+void setAdvFind(uint8_t pct, uint8_t flags) {
+    auto *adv = NimBLEDevice::getAdvertising();
+    adv->stop();
+    const uint8_t *a = NimBLEDevice::getAddress().getNative();          // little endian
+    const uint8_t mac[6] = {a[5],a[4],a[3],a[2],a[1],a[0]};
+    uint8_t p[Find::PAYLOAD_LEN];
+    Find::payload(p,mac,pct,flags);
+    NimBLEAdvertisementData ad, sr;
+    ad.setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
+    ad.setManufacturerData(std::string(reinterpret_cast<const char *>(p),sizeof p));
+    ad.setName("Pocket Reo");
+    adv->setAdvertisementData(ad);
+    adv->setScanResponseData(sr);
+    adv->setScanResponse(false);
+}
+
+bool openApp(uint32_t now) {
+    if (!appQueue) { show("BLE queue unavailable",now); return false; }
+    bleInit();
+    if (findAdv) { NimBLEDevice::getAdvertising()->stop(); findAdv = false; }
+    setAdvPairing();
     // NimBLE on this target is SC-capable. Disable legacy pairing at build
     // time as well when the library exposes its pairing feature switches.
     uint32_t r;
@@ -1393,6 +1471,62 @@ void closeApp(uint32_t now) {
     NimBLEDevice::getAdvertising()->stop();
     if (handle != 0xffff) bleServer->disconnect(handle);
     if (screen == AppPair) page(Settings,now,SAppPair);
+}
+
+void startRing(uint8_t secs, uint32_t now) {
+    Serial.printf("Reo: find: ringing for %u s\n", secs);
+    ringUntil = now + secs * 1000UL; if (!ringUntil) ringUntil = 1;
+    ringNoteAt = now;
+    wake(now);
+}
+
+void stopRing(uint32_t now) {
+    if (!ringUntil) return;
+    Serial.println("Reo: find: ring stopped");
+    ringUntil = 0;
+    soundSilence(); soundCount = 0; soundHead = soundTail = 0; pulses = 0;
+    show("Found me!",now,1500);
+}
+
+// Beacon scheduling, ring requests from the phone, and the ring itself.
+void findTick(uint32_t now) {
+    if (phoneBondedNow) {
+        phoneBondedNow = false;
+        if (!phoneKnown) { phoneKnown = true; if (flashOK) prefs.putUChar("phone",1); }
+    }
+    uint8_t req; bool stopReq;
+    portENTER_CRITICAL(&appMux);
+    req = ringReqS; ringReqS = 0; stopReq = ringStopReq; ringStopReq = false;
+    portEXIT_CRITICAL(&appMux);
+    if (req) startRing(req,now);
+    if (stopReq) stopRing(now);
+    if (ringUntil) {
+        if (due(now,ringUntil)) stopRing(now);
+        else if (due(now,ringNoteAt)) {                          // a bright three-note chime, a double buzz, "Here I am!"
+            ringNoteAt = now + 1400;
+            soundEnqueue(1568,90,REO_SOUND_DUTY); soundEnqueue(1976,90,REO_SOUND_DUTY); soundEnqueue(2349,170,REO_SOUND_DUTY);
+            if (cfg.vibration) { pulses = 2; motorAt = now; }
+            show("Here I am!",now,1500);
+            express(2,now);
+        }
+    }
+    const uint16_t fh = findHandle;
+    if (fh != 0xffff && !ringUntil && findConnAt && now - findConnAt > Find::HOLD_MS) {   // nothing asked: drop it
+        findConnAt = 0;
+        bleServer->disconnect(fh);
+    }
+    if (findAdv && (due(now,findAdvUntil) || appWindow || fh != 0xffff)) {
+        if (!appWindow && fh == 0xffff) NimBLEDevice::getAdvertising()->stop();
+        findAdv = false;
+        nextBeaconAt = now + Find::periodS(curMode()) * 1000UL;
+    }
+    if (!findAdv && !appWindow && !findOff && phoneKnown && switchOn() && !otaBusy() && fh == 0xffff && due(now,nextBeaconAt)) {
+        bleInit();
+        setAdvFind(Battery::pct(),(chargeTracker.s == ChargeLogic::Charging ? Find::Charging : 0) |
+                                  (ringUntil ? Find::Ringing : 0) | (Battery::low() ? Find::LowBattery : 0));
+        findAdv = true; findAdvUntil = now + Find::WINDOW_MS;
+        NimBLEDevice::getAdvertising()->start();
+    }
 }
 
 void appExtTick(uint32_t now);
@@ -1462,6 +1596,11 @@ void appExtTick(uint32_t now) {
         if ((m & 4) && cfg.motionWakeOff != e[4]) { cfg.motionWakeOff = e[4]; changed(); }
         if ((m & 8) && cfg.msgQuiet != e[5]) { cfg.msgQuiet = e[5]; changed(); }
         if ((m & 16) && cfg.autoSaverOff != e[6]) { cfg.autoSaverOff = e[6]; changed(); applyContrast(); }
+        if ((m & 32) && findOff != (e[7] != 0)) {
+            findOff = e[7] != 0;
+            if (flashOK) prefs.putUChar("findoff",findOff ? 1 : 0);
+            Serial.printf("Reo: find beacon %s\n", findOff ? "Off" : "On");
+        }
     }
     uint8_t notifyEvt = 0, notifyErr = 0;
     if (cmdLen && cmd[0] == 0x02) {                  // send through the pet: 02 type b text...
@@ -1495,7 +1634,7 @@ void appExtTick(uint32_t now) {
     wr32le(x.b + 14,paired() ? cfg.pairingDate : 0);
     x.b[18] = cfg.wins > 65535 ? 255 : cfg.wins; x.b[19] = cfg.wins > 65535 ? 255 : cfg.wins >> 8;
     x.b[20] = cfg.losses > 65535 ? 255 : cfg.losses; x.b[21] = cfg.losses > 65535 ? 255 : cfg.losses >> 8;
-    x.b[22] = online(now) ? 1 : 0; x.b[23] = mood && !due(now,moodUntil) ? mood : cfg.face;
+    x.b[22] = (online(now) ? 1 : 0) | (findOff ? 2 : 0) | (ringUntil ? 4 : 0); x.b[23] = mood && !due(now,moodUntil) ? mood : cfg.face;
 
     // the selected inbox entry (40 bytes)
     MsgFrame mf = {};
@@ -2121,6 +2260,8 @@ void loadConfig() {
     configLoaded = true;
     flashOK = prefs.begin("pocket-reo",false);
     if (!flashOK) { Serial.println("Reo: Preferences unavailable"); return; }
+    findOff = prefs.getUChar("findoff",0) != 0;   // Find my Reo keys live outside Config (its layout is unchanged)
+    phoneKnown = prefs.getUChar("phone",0) != 0;
     if (!prefs.isKey("config")) return;
     Config saved;
     if (prefs.getBytesLength("config") != sizeof saved ||
@@ -2178,6 +2319,7 @@ void startRadio(bool rssi = true) {
 RTC_DATA_ATTR float rtcG[3] = {0,0,0};
 RTC_DATA_ATTR uint8_t rtcHaveG = 0, rtcMoving = 0, rtcMoveCycles = 0;
 RTC_DATA_ATTR uint32_t rtcCycles = 0;
+RTC_DATA_ATTR uint16_t rtcBeaconAccumS = 0;   // seconds slept since the last find beacon
 RTC_DATA_ATTR uint8_t rtcUsbPrev = 0;   // was USB present at the last peek? (a new plug-in wakes the pet)
 
 uint32_t powerDownAt = 0, swLowSince = 0, lastBattMeasure = 0;
@@ -2281,7 +2423,11 @@ void showOffChargeScreen() {
 
 // The ~0.5 s peek after a timer wake. Returns true if the pet should finish booting normally
 // (a message arrived, or it was picked up); false means go straight back to sleep.
-bool fastListen() {
+bool fastListenPeek();
+bool beaconWhileAsleep();
+bool fastListen() { return fastListenPeek() || beaconWhileAsleep(); }
+
+bool fastListenPeek() {
     ++rtcCycles;
 #ifndef REO_HARD_SWITCH
     const bool usb = usbPresent();
@@ -2315,12 +2461,38 @@ bool fastListen() {
     return false;
 }
 
+// Find beacon from the deep-sleep peek path: every Find::periodS() of sleep, advertise for Find::WINDOW_MS. If the
+// owner's phone connects and asks for a ring within Find::HOLD_MS, finish booting (loop() rings); otherwise sleep on.
+bool beaconWhileAsleep() {
+    if (findOff || !phoneKnown) return false;
+    if (!Find::dueAfterSleep(rtcBeaconAccumS,mp().periodS ? mp().periodS : 6,curMode())) return false;
+    Battery::begin();
+    const float v = Battery::readOnce();
+    const uint8_t pct = v > 0 ? BatteryLogic::percentFromVolts(v) : 0;
+    bleInit();
+    setAdvFind(pct,(usbPresent() ? Find::Charging : 0) | (pct && pct <= 20 ? Find::LowBattery : 0));
+    findAdv = true;
+    NimBLEDevice::getAdvertising()->start();
+    const uint32_t t0 = millis();
+    while (millis() - t0 < Find::WINDOW_MS && findHandle == 0xffff) delay(10);
+    if (findHandle == 0xffff) NimBLEDevice::getAdvertising()->stop();
+    findAdv = false;
+    if (findHandle == 0xffff) return false;
+    const uint32_t t1 = millis();                       // the owner's phone connected: does it want a ring?
+    while (millis() - t1 < Find::HOLD_MS && !ringReqS && findHandle != 0xffff) delay(10);
+    if (ringReqS) return true;
+    const uint16_t fh = findHandle;
+    if (fh != 0xffff) bleServer->disconnect(fh);
+    return false;
+}
+
 bool canSleep(uint32_t now) {
 #ifdef REO_NO_SLEEP
     (void)now; return false;
 #else
     return curMode() != PowerModes::AlwaysOn && !awake && due(now,litAt+mp().sleepAfterMs) &&
            !active && !invited && !appWindow && !wave && !msgEngine.out.active &&
+           !findAdv && findHandle == 0xffff && !ringUntil &&
            !motorOn && !pulses && !soundPlaying && !soundCount && !Battery::bursting &&
            digitalRead(REO_TOUCH_PIN) == LOW;
 #endif
@@ -2460,6 +2632,7 @@ void loop() {
     motionTick(now);
     radioTick(now);
     appTick(now);
+    findTick(now);
     gameTick(now);
     msgTick(now);
     otaTick(now);

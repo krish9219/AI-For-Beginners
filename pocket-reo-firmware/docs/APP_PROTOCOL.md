@@ -42,11 +42,14 @@ Read (24 bytes, LE):
 | 12 | unread messages · 13 messages stored |
 | 14..17 | pairing date (u32) |
 | 18..19 | games won · 20..21 games lost (u16) |
-| 22 | partner pet heard in the last 2.7 s |
+| 22 | bit 0 partner pet heard in the last 2.7 s · bit 1 Find my Reo beacon OFF · bit 2 ringing now |
 | 23 | face on screen now (a received face shows for 6 s) |
 
-Write (8 bytes): `01, mask, powerMode, sound, motionWakeOff, msgQuiet, autoSaverOff, 0`. Mask: 1 power, 2 sound, 4 motion,
-8 quiet, 16 auto saver. "Always on" (3) is accepted only in developer mode.
+Write (8 bytes): `01, mask, powerMode, sound, motionWakeOff, msgQuiet, autoSaverOff, findOff`. Mask: 1 power, 2 sound,
+4 motion, 8 quiet, 16 auto saver, 32 Find my Reo beacon (byte 7: 1 = off). "Always on" (3) is accepted only in developer mode.
+
+Write (2 bytes) `F1 s`: ring for `s` seconds (1..60); `F0 00`: stop ringing. Accepted on the app connection and on a
+*find connection* (below). The ring sounds even when the pet is muted; a touch on the pet also stops it.
 
 ### `…1203` messages (new in 3.2)
 
@@ -56,6 +59,27 @@ Write (8 bytes): `01, mask, powerMode, sound, motionWakeOff, msgQuiet, autoSaver
 * Read (40 bytes): `k, count, type, face, dir (1 = sent), flag (received: read / sent: delivered), id u32, time u32, text[23]`.
 * Notify (4 bytes): `evt, err, count, unread`. `91` a message arrived, `92` a delivery state changed, `93` result of a send
   (err 0 ok, 1 not paired, 2 radio unavailable, 3 still sending the previous one, 4 bad message).
+
+## Find my Reo beacon (new in 3.2, `src/find_core.h`)
+
+The pet has no GPS. Outside App Pair, once a phone has bonded, it advertises for **1 s** every **30 s** (Normal),
+**60 s** (Battery saver) or **180 s** (Deep saver), including while it naps. The advertisement carries the name
+"Pocket Reo" and manufacturer data (AD type `0xFF`, 11 bytes):
+
+| Byte | Meaning |
+|---|---|
+| 0..1 | company ID `0xFFFF` (Bluetooth SIG test ID; replace with a registered ID for production) |
+| 2..4 | `'R'`, `'e'`, version `1` |
+| 5..8 | last 4 bytes of the pet's Bluetooth address |
+| 9 | battery % |
+| 10 | flags: 1 charging, 2 ringing, 4 low battery |
+
+* During a beacon the pet accepts **one connection**. It must encrypt with an existing bond from App Pair (a new pairing
+  is refused: outside App Pair the passkey is a fresh random number nobody can see) and send `F1 s` / `F0 00` to `…1202`
+  within 4 s, or it is dropped. A find connection can do nothing else (no settings, messages or updates).
+* The app records **the phone's own location** each time it hears the beacon or connects ("last seen"), shows a
+  signal-strength radar while it can hear it, and can ask the pet to ring.
+* Switch it off with `…1202` mask 32. Cost: about 10 % of the battery life (`tools/battery_modes.py`).
 
 ## Update service `da7e1300-…`
 

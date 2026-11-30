@@ -1,0 +1,10 @@
+{
+  "version": "3.2.0",
+  "minFrom": "3.1.0",
+  "hardware": 1,
+  "size": 1128096,
+  "sha256": "bffab76e92fc14bad90ed4a163fdc436278f275ec84f285589566d84b48fca92",
+  "package": "PocketReo-3.2.0.reo",
+  "packageSha256": "8e5841ad72f371d3951136388700662c95e744acb68cea51f389b3f77299d301",
+  "notes": "Reo One app support: live status, power modes and messages from your phone. Find my Reo: see where your Reo was last seen and make it ring. Faster connection after App Pair. Stability fixes."
+}

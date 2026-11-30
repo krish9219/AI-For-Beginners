@@ -16,10 +16,10 @@ Settings → **Power mode** (and **Auto saver**). Like a phone: choose how much 
 | Tap chirps and buzzes | yes | yes | **no** |
 | Messages (quick, write, face, inbox) and message alerts | yes | yes | yes (alert still sounds and buzzes) |
 | Faces, clock, battery, settings, About, App Pair / updates | yes | yes | yes |
-| *Battery life, typical paired day (model)* | **≈ 2.1 days** | **≈ 3.7 days** | **≈ 11.3 days** |
-| Range: light day … heavy day | 2.5 … 1.5 d | 4.8 … 2.1 d | 13.6 … 7.5 d |
-| Not paired, typical day | ≈ 5.6 d | ≈ 8.0 d | ≈ 22.2 d |
-| Hardware uncertainty (typical day, paired) | 1.9–2.3 d | 3.2–4.0 d | 9.3–12.6 d |
+| *Battery life, typical paired day (model)* | **≈ 1.9 days** | **≈ 3.4 days** | **≈ 10.3 days** |
+| Range: light day … heavy day | 2.2 … 1.4 d | 4.3 … 2.0 d | 12.3 … 7.0 d |
+| Not paired, typical day | ≈ 4.4 d | ≈ 6.7 d | ≈ 18.8 d |
+| Hardware uncertainty (typical day, paired) | 1.7–2.1 d | 3.0–3.7 d | 8.6–11.5 d |
 | Message delay when the partner is asleep in this mode (simulation, clean channel) | median ≈ 1.3 s, worst ≈ 2.7 s | median ≈ 2.8 s, worst ≈ 5.6 s | median ≈ 10 s, worst ≈ 19 s |
 
 **Normal ≈ 1½–2½ days** is the planned everyday mode. *Battery saver* keeps almost everything and roughly adds a day or two. *Deep saver* is for trips and long days away from a charger.
@@ -37,6 +37,8 @@ These are **model estimates, not measurements** (see `docs/BATTERY_LIFE.md`): th
 * **Deep saver games:** the Games menu says *Not in Deep saver*, and invitations from the partner are ignored (the partner just sees no reply).
 * **Deep saver messages:** still delivered while the pet sleeps. The *sender* cannot know your mode, so it keeps trying for up to **21.6 s**; it stops at the first reply. An unreachable partner therefore shows *Not delivered* after ~22 s (it was ~5 s in v3.0).
 * **Brightness** is capped by the mode (your own Brightness setting still applies below the cap).
+* **Find my Reo** beacon (on by default, `src/find_core.h`): a 1-second Bluetooth beacon every 30 s (Normal), 60 s (Battery saver) or 180 s (Deep saver). It is included in the figures above and costs about 10 % of the life; with it switched off in the app the typical figures are Normal 2.1 d, Battery saver 3.7 d, Deep saver 11.3 d.
+
 * **Always on** exists only in developer mode (it never sleeps, for USB debugging; about 4–5 hours of battery).
 
 ## Where it is implemented

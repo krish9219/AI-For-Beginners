@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (intent.getStringExtra("tab") == "chat") vm.openChat.value = true
+        if (intent.getStringExtra("tab") == "find") vm.navigateTo.value = Routes.FIND
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -61,6 +62,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge(SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         val screens = PetScreens(vm.atlas, vm.fonts)
         if (intent?.getStringExtra("tab") == "chat") vm.openChat.value = true
+        if (intent?.getStringExtra("tab") == "find") vm.navigateTo.value = Routes.FIND
         setContent {
             val dark by vm.darkMode.collectAsStateWithLifecycle()
             val tint by vm.panelTint.collectAsStateWithLifecycle()
@@ -90,7 +92,7 @@ fun seeds(p: PetColor, matchPhone: Boolean): Pair<Color, Color> {
 object Routes {
     const val ONBOARD = "onboard"; const val MAIN = "main"; const val CONNECT = "connect"; const val POWER = "power"
     const val UPDATE = "update"; const val DEV = "dev"; const val ABOUT = "about"; const val HELP = "help"; const val LOG = "log"
-    const val NFC = "nfc"; const val LANG = "lang"
+    const val NFC = "nfc"; const val LANG = "lang"; const val FIND = "find"
 }
 
 @Composable
@@ -123,6 +125,7 @@ fun Root(vm: ReoViewModel) {
             composable(Routes.LOG) { LogScreen { nav.popBackStack() } }
             composable(Routes.NFC) { NfcScreen { nav.popBackStack() } }
             composable(Routes.LANG) { LanguageScreen { nav.popBackStack() } }
+            composable(Routes.FIND) { FindScreen { nav.popBackStack() } }
         }
         ParticleLayer()
         NoticeBanner(vm)

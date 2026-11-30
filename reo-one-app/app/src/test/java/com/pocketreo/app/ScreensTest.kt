@@ -96,6 +96,9 @@ class ScreensTest {
             back(); go("dev"); shot("17_developer")
             go("log"); shot("18_protocol_log")
             back(); back(); go("connect"); shot("19_connect")
+            back(); go("find"); pump(3500); shot("20_find")
+            vm().ring(); pump(2500); shot("21_find_ringing")
+            vm().stopRing(); pump(800)
         }
 
         /** A shorter tour for each translation: finds tabs by their translated labels and opens deep screens by route. */
@@ -116,6 +119,7 @@ class ScreensTest {
             back(); go("nfc"); shot("${p}11_nfc")
             back(); go("about"); shot("${p}12_about")
             back(); go("lang"); shot("${p}13_language")
+            back(); go("find"); pump(3500); shot("${p}14_find")
         }
 
         fun onboarding() {

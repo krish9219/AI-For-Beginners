@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pocketreo.app.core.Haptic
 import com.pocketreo.app.core.Sound
@@ -68,12 +69,14 @@ fun FacesScreen() {
                             Text(stringResource(R.string.wearing_now), style = MaterialTheme.typography.labelMedium, color = c.ink3)
                             Text(vm.faceName(current), style = MaterialTheme.typography.titleLarge, color = c.ink)
                             Spacer(Modifier.height(10.dp))
-                            Row(Modifier.clip(CircleShape).background(c.ink.copy(alpha = 0.06f)).padding(3.dp)) {
+                            // Wraps onto two lines when the words are long (Malayalam, Tamil) instead of squeezing.
+                            @OptIn(ExperimentalLayoutApi::class)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(false to stringResource(R.string.boy), true to stringResource(R.string.girl)).forEach { (g, l) ->
                                     val sel = g == girl
-                                    Text(l, style = MaterialTheme.typography.labelLarge, color = if (sel) Color.White else c.ink2,
-                                        modifier = Modifier.clip(CircleShape).background(if (sel) c.pinkDeep else Color.Transparent)
-                                            .pressable(sound = Sound.Toggle) { vm.setGirl(g) }.padding(horizontal = 14.dp, vertical = 7.dp))
+                                    Text(l, style = MaterialTheme.typography.labelLarge, color = if (sel) Color.White else c.ink2, maxLines = 1, softWrap = false,
+                                        modifier = Modifier.clip(CircleShape).background(if (sel) c.pinkDeep else c.ink.copy(alpha = 0.06f))
+                                            .pressable(sound = Sound.Toggle) { vm.setGirl(g) }.padding(horizontal = 11.dp, vertical = 7.dp))
                                 }
                             }
                         }
@@ -99,8 +102,11 @@ fun FacesScreen() {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0D0C10)).padding(4.dp)) {
                     PetFace(vm.atlas, i, girl, Modifier.fillMaxWidth(), extras = false, glow = false, fps = 12)
                 }
-                Text(vm.faceName(i), style = MaterialTheme.typography.labelMedium, color = if (sel) c.pinkDeep else c.ink, modifier = Modifier.padding(top = 6.dp), maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                // Long names shrink a little to fit instead of being cut off.
+                val ls = MaterialTheme.typography.labelMedium
+                androidx.compose.foundation.text.BasicText(vm.faceName(i), style = ls.copy(color = if (sel) c.pinkDeep else c.ink),
+                    modifier = Modifier.padding(top = 6.dp), maxLines = 1,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = ls.fontSize, stepSize = 0.5.sp))
             }
         }
     }

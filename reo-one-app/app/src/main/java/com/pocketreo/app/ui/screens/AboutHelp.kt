@@ -122,6 +122,7 @@ private val topics = listOf(
     Topic(Icons.Rounded.BatteryChargingFull, R.string.h_charge_t, R.string.h_charge_b),
     Topic(Icons.Rounded.Eco, R.string.h_battery_t, R.string.h_battery_b),
     Topic(Icons.Rounded.SystemUpdate, R.string.h_update_t, R.string.h_update_b),
+    Topic(Icons.Rounded.Radar, R.string.h_find_t, R.string.h_find_b),
     Topic(Icons.Rounded.Nfc, R.string.h_nfc_t, R.string.h_nfc_b),
     Topic(Icons.Rounded.Build, R.string.h_trouble_t, R.string.h_trouble_b),
     Topic(Icons.Rounded.VerifiedUser, R.string.h_safety_t, R.string.h_safety_b),

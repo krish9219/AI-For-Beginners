@@ -41,4 +41,5 @@ def build(lang):
     open(os.path.join(d, "strings.xml"), "w", encoding="utf-8").write("\n".join(out) + "\n")
     print(f"{lang}: {len(tr)} lines, missing {len(missing)}", missing[:10])
 
-for l in sys.argv[1:]: build(l)
+if __name__ == "__main__":
+    for l in sys.argv[1:]: build(l)

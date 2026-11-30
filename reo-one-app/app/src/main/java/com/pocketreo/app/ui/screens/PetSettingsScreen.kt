@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.pocketreo.app.core.*
@@ -139,6 +140,10 @@ fun PetSettingsScreen(nav: NavHostController) {
             SettingRow(Icons.Rounded.Schedule, c.peach, stringResource(R.string.set_clock), stringResource(R.string.set_clock_sub), onClick = if (ok) ({ vm.syncClock() }) else null)
         }
 
+        SectionLabel(stringResource(R.string.find_title))
+        ReoCard(Modifier.fillMaxWidth(), pad = 6.dp) {
+            SettingRow(Icons.Rounded.Radar, c.mint, stringResource(R.string.find_title), stringResource(R.string.find_sub), onClick = { nav.navigate(Routes.FIND) })
+        }
         SectionLabel(stringResource(R.string.nfc_title))
         ReoCard(Modifier.fillMaxWidth().stagger(5), pad = 8.dp) {
             SettingRow(Icons.Rounded.Nfc, c.pinkDeep, stringResource(R.string.nfc_title), stringResource(R.string.nfc_sub), onClick = { nav.navigate(Routes.NFC) })
@@ -193,7 +198,10 @@ fun Segmented(options: List<String>, selected: Int, enabled: Boolean, onSelect: 
         options.forEachIndexed { i, l ->
             val sel = i == selected
             Text(l, style = MaterialTheme.typography.labelMedium, color = if (sel) Color.White else c.ink2.copy(alpha = if (enabled) 1f else 0.5f),
-                modifier = Modifier.clip(CircleShape).background(if (sel) c.pinkDeep.copy(alpha = if (enabled) 1f else 0.5f) else Color.Transparent)
+                maxLines = if (' ' in l.trim()) 2 else 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                // Each option gets a fair share of the row; long words shrink a little instead of being cut off.
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize, stepSize = 0.5.sp),
+                modifier = Modifier.weight(1f, fill = false).clip(CircleShape).background(if (sel) c.pinkDeep.copy(alpha = if (enabled) 1f else 0.5f) else Color.Transparent)
                     .pressable(enabled = enabled, sound = Sound.Tick) { onSelect(i) }.padding(horizontal = 12.dp, vertical = 7.dp))
         }
     }

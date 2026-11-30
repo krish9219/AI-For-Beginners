@@ -42,8 +42,15 @@ import com.pocketreo.app.ui.components.*
 import com.pocketreo.app.ui.theme.Reo
 import kotlinx.coroutines.delay
 
-private fun perms() = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-    else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+/** Bluetooth permissions plus at least approximate location (the user may decline precise location). */
+fun permsOk(ctx: android.content.Context) = perms().filter { it != Manifest.permission.ACCESS_FINE_LOCATION && it != Manifest.permission.ACCESS_COARSE_LOCATION }
+    .all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED } && com.pocketreo.app.core.Locator.allowed(ctx)
+
+// Location too: Android only delivers Bluetooth scan results to apps that may use them for location, and Find my Reo does
+// (it remembers where the phone was when it last heard the pet).
+private fun perms() = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT,
+    Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
 @Composable
 fun ConnectScreen(onBack: () -> Unit, onConnected: () -> Unit) {
@@ -52,8 +59,8 @@ fun ConnectScreen(onBack: () -> Unit, onConnected: () -> Unit) {
     val sfx = LocalSfx.current
     val ctx = LocalContext.current
     val screens = LocalScreens.current
-    var granted by remember { mutableStateOf(perms().all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> granted = r.values.all { it } }
+    var granted by remember { mutableStateOf(permsOk(ctx)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted = permsOk(ctx) }
     val found by vm.scanner.found.collectAsStateWithLifecycle()
     val scanning by vm.scanner.scanning.collectAsStateWithLifecycle()
     val link by vm.linkState.collectAsStateWithLifecycle()

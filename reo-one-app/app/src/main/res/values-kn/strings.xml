@@ -170,8 +170,8 @@
         <item>ಉತ್ಸಾಹ</item>
         <item>ಪ್ರೀತಿಯಲ್ಲಿ</item>
         <item>ಚಿಂತೆ</item>
-        <item>ಕಣ್ಣು ಹೊಡೆಯುವುದು</item>
-        <item>ಕಣ್ಣು ಮಿಟುಕಿಸುವುದು</item>
+        <item>ಕಣ್ಸನ್ನೆ</item>
+        <item>ಮಿಟುಕು</item>
         <item>ಮಾತನಾಡುತ್ತಿದೆ</item>
         <item>ಯೋಚಿಸುತ್ತಿದೆ</item>
         <item>ನಗುತ್ತಿದೆ</item>
@@ -290,9 +290,9 @@
     <string name="running_in">%1$s ನಲ್ಲಿ ಚಲಿಸುತ್ತಿದೆ</string>
     <string name="auto_saver_active">ಬ್ಯಾಟರಿ ಕಡಿಮೆ ಇದೆ, ಆದ್ದರಿಂದ ಆಟೋ ಸೇವರ್ ಆನ್ ಆಗಿದೆ</string>
     <string name="choose_mode">ಒಂದು ಮೋಡ್ ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="pm_normal_days">ಸುಮಾರು 2 ದಿನ · 1.5 ರಿಂದ 2.5 ದಿನ</string>
-    <string name="pm_saver_days">ಸುಮಾರು 3.7 ದಿನ · 2.1 ರಿಂದ 4.8 ದಿನ</string>
-    <string name="pm_deep_days">ಸುಮಾರು 11 ದಿನ · 7.5 ರಿಂದ 13.6 ದಿನ</string>
+    <string name="pm_normal_days">ಸುಮಾರು 2 ದಿನ · 1.4 ರಿಂದ 2.2 ದಿನ</string>
+    <string name="pm_saver_days">ಸುಮಾರು 3.4 ದಿನ · 2.0 ರಿಂದ 4.3 ದಿನ</string>
+    <string name="pm_deep_days">ಸುಮಾರು 10 ದಿನ · 7.0 ರಿಂದ 12.3 ದಿನ</string>
     <string name="pm_normal_detail">ಪ್ರತಿ 3 ಸೆಕೆಂಡಿಗೊಮ್ಮೆ ಸಂದೇಶ ಪರಿಶೀಲಿಸುತ್ತದೆ · ಪರದೆ 10 ಸೆಕೆಂಡು ಆನ್ · ಪೂರ್ಣ ಪ್ರಕಾಶ</string>
     <string name="pm_saver_detail">ಪ್ರತಿ 6 ಸೆಕೆಂಡಿಗೊಮ್ಮೆ ಪರಿಶೀಲಿಸುತ್ತದೆ · ಪರದೆ 8 ಸೆಕೆಂಡು ಆನ್ · ಮಧ್ಯಮ ಪ್ರಕಾಶ</string>
     <string name="pm_deep_detail">ಪ್ರತಿ 20 ಸೆಕೆಂಡಿಗೊಮ್ಮೆ ಪರಿಶೀಲಿಸುತ್ತದೆ, ಆದ್ದರಿಂದ ಸಂದೇಶ ಬರಲು ಸುಮಾರು 10 ಸೆಕೆಂಡು ಬೇಕು · ಪರದೆ 5 ಸೆಕೆಂಡು ಆನ್ · ಕಡಿಮೆ ಪ್ರಕಾಶ</string>
@@ -320,7 +320,7 @@
     <string name="source_file">ಫೈಲ್‌ನಿಂದ</string>
     <string name="source_server">%1$s ನಿಂದ</string>
     <string name="whats_new">ಹೊಸದೇನಿದೆ</string>
-    <string name="notes_3_2_0">Reo One ಆ್ಯಪ್‌ಗೆ ಬೆಂಬಲ: ಫೋನ್‌ನಿಂದ ಲೈವ್ ಸ್ಥಿತಿ, ಪವರ್ ಮೋಡ್‌ಗಳು ಮತ್ತು ಸಂದೇಶಗಳು. App Pair ನಂತರ ವೇಗದ ಸಂಪರ್ಕ. ಸ್ಥಿರತೆಯ ಸುಧಾರಣೆಗಳು.</string>
+    <string name="notes_3_2_0">Reo One ಆ್ಯಪ್‌ಗೆ ಬೆಂಬಲ: ಫೋನ್‌ನಿಂದ ಲೈವ್ ಸ್ಥಿತಿ, ಪವರ್ ಮೋಡ್‌ಗಳು ಮತ್ತು ಸಂದೇಶಗಳು. ನನ್ನ Reo ಹುಡುಕಿ: ನಿಮ್ಮ Reo ಕೊನೆಯ ಬಾರಿ ಎಲ್ಲಿ ಕಂಡಿತು ಎಂದು ನೋಡಿ ಮತ್ತು ಅದನ್ನು ರಿಂಗ್ ಮಾಡಿ. App Pair ನಂತರ ವೇಗದ ಸಂಪರ್ಕ. ಸ್ಥಿರತೆಯ ಸುಧಾರಣೆಗಳು.</string>
     <string name="notes_file">ಫೈಲ್‌ನಿಂದ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲಾಗಿದೆ (ಡೆವಲಪರ್)</string>
     <string name="signed_ok">Pocket Reo ಸಹಿ ಮಾಡಿದೆ</string>
     <string name="signed_bad">ಅಧಿಕೃತ ಸಹಿ ಇಲ್ಲ</string>
@@ -466,7 +466,7 @@
     <string name="no_ble_title">ಈ ಫೋನ್‌ನಲ್ಲಿ ಬ್ಲೂಟೂತ್ LE ಇಲ್ಲ</string>
     <string name="no_ble_body">Pocket Reo ಜೊತೆ ಮಾತನಾಡಲು Reo One ಗೆ ಬ್ಲೂಟೂತ್ LE ಬೇಕು. ಆದರೂ ನೀವು ಡೆಮೊ Reo ಬಳಸಬಹುದು.</string>
     <string name="allow_bt_title">ಬ್ಲೂಟೂತ್‌ಗೆ ಅನುಮತಿ ನೀಡಿ</string>
-    <string name="allow_bt_body">Reo One ಬ್ಲೂಟೂತ್ ಅನ್ನು ನಿಮ್ಮ Reo ಹುಡುಕಲು ಮತ್ತು ಅದರೊಂದಿಗೆ ಮಾತನಾಡಲು ಮಾತ್ರ ಬಳಸುತ್ತದೆ. ನಿಮ್ಮ ಸ್ಥಳ ತಿಳಿಯಲು ಎಂದಿಗೂ ಅಲ್ಲ.</string>
+    <string name="allow_bt_body">Reo One ಬ್ಲೂಟೂತ್ ಅನ್ನು ನಿಮ್ಮ Reo ಹುಡುಕಲು ಮತ್ತು ಅದರೊಂದಿಗೆ ಮಾತನಾಡಲು ಬಳಸುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ನಿಮ್ಮ ಫೋನ್ ಅದನ್ನು ಕೊನೆಯ ಬಾರಿ ಎಲ್ಲಿ ಕಂಡಿತು ಎಂದು ನೆನಪಿಡಲು ಮಾತ್ರ ಬಳಸುತ್ತದೆ (ನನ್ನ Reo ಹುಡುಕಿ). ಎರಡೂ ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ.</string>
     <string name="allow">ಅನುಮತಿಸಿ</string>
     <string name="bt_off_title">ಬ್ಲೂಟೂತ್ ಆನ್ ಮಾಡಿ</string>
     <string name="bt_off_body">ಈ ಫೋನ್‌ನಲ್ಲಿ ಬ್ಲೂಟೂತ್ ಆಫ್ ಆಗಿದೆ.</string>
@@ -579,4 +579,54 @@
     <string name="nfc_e_failed">ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಫೋನ್ ಅಲುಗಾಡದಂತೆ ಹಿಡಿದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="nfc_upi_note">UPI ಲಿಂಕ್‌ಗಳು Android ಫೋನ್‌ಗಳಲ್ಲಿ ಪಾವತಿ ಆ್ಯಪ್ ತೆರೆಯುತ್ತವೆ. iPhone ನಲ್ಲಿ ತೆರೆಯದಿರಬಹುದು.</string>
     <string name="nfc_cancel">ನಿಲ್ಲಿಸಿ</string>
+    <string name="qa_find">ಹುಡುಕಿ</string>
+    <string name="find_title">ನನ್ನ Reo ಹುಡುಕಿ</string>
+    <string name="find_sub">ಕೊನೆಯ ಬಾರಿ ಎಲ್ಲಿ ಕಂಡಿತು, ಮತ್ತು ಅದನ್ನು ರಿಂಗ್ ಮಾಡಿ</string>
+    <string name="find_searching">ನಿಮ್ಮ Reo ದ ಸಿಗ್ನಲ್‌ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ…</string>
+    <string name="find_not_heard">ಈಗ ಹತ್ತಿರದಲ್ಲಿಲ್ಲ</string>
+    <string name="find_not_heard_body">ನಿಮ್ಮ Reo ಪ್ರತಿ 30 ಸೆಕೆಂಡಿಗೊಮ್ಮೆ ಸಿಗ್ನಲ್ ಕಳುಹಿಸುತ್ತದೆ (ಬ್ಯಾಟರಿ ಸೇವರ್‌ನಲ್ಲಿ ಪ್ರತಿ ನಿಮಿಷಕ್ಕೊಮ್ಮೆ, ಡೀಪ್ ಸೇವರ್‌ನಲ್ಲಿ ಪ್ರತಿ 3 ನಿಮಿಷಕ್ಕೊಮ್ಮೆ). ಈ ಪರದೆಯನ್ನು ತೆರೆದೇ ಇಡಿ, ಅಥವಾ ಅದು ಕೊನೆಯ ಬಾರಿ ಎಲ್ಲಿತ್ತು ಎಂದು ಕೆಳಗೆ ನೋಡಿ.</string>
+    <string name="find_very_close">ತುಂಬಾ ಹತ್ತಿರ</string>
+    <string name="find_near">ಹತ್ತಿರದಲ್ಲಿ</string>
+    <string name="find_far">ದೂರದಲ್ಲಿ</string>
+    <string name="find_hint_warmer">ಸುತ್ತಲೂ ನಡೆಯಿರಿ: ನೀವು ಹತ್ತಿರವಾದಂತೆ ವೃತ್ತ ದೊಡ್ಡದಾಗುತ್ತದೆ.</string>
+    <string name="find_heard_ago">ಕೊನೆಯ ಸಿಗ್ನಲ್ %1$s</string>
+    <string name="find_beacon_off_note">ನಿಮ್ಮ Reo ದ \"ನನ್ನ Reo ಹುಡುಕಿ\" ಸಿಗ್ನಲ್ ಆಫ್ ಆಗಿದೆ. ನಿಮ್ಮ ಫೋನ್ ಅದನ್ನು ಹುಡುಕಲು, ಕೆಳಗೆ ಅದನ್ನು ಆನ್ ಮಾಡಿ.</string>
+    <string name="find_ring">Reo ವನ್ನು ರಿಂಗ್ ಮಾಡಿ</string>
+    <string name="find_ring_stop">ರಿಂಗ್ ನಿಲ್ಲಿಸಿ</string>
+    <string name="find_waiting">ನಿಮ್ಮ Reo ದ ಸಿಗ್ನಲ್‌ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ…</string>
+    <string name="find_connecting">ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="find_ringing">ರಿಂಗ್ ಆಗುತ್ತಿದೆ! ಶಬ್ದ ಬರುವ ಕಡೆಗೆ ಹೋಗಿ.</string>
+    <string name="find_ring_failed">ನಿಮ್ಮ Reo ತಲುಪಲು ಆಗಲಿಲ್ಲ. ಹತ್ತಿರ ಹೋಗಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="find_last_seen">ಕೊನೆಯ ಬಾರಿ ಕಂಡದ್ದು</string>
+    <string name="find_last_seen_never">ಇನ್ನೂ ಕಂಡಿಲ್ಲ. ನಿಮ್ಮ Reo ಹತ್ತಿರ ಒಮ್ಮೆ ಈ ಪರದೆ ತೆರೆಯಿರಿ, ಅದು ಎಲ್ಲಿದೆ ಎಂದು ಆ್ಯಪ್ ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ.</string>
+    <string name="find_last_seen_acc">ಸುಮಾರು %1$d ಮೀಟರ್ ಒಳಗೆ</string>
+    <string name="find_last_seen_via_app">ಆ್ಯಪ್‌ಗೆ ಸಂಪರ್ಕಗೊಂಡಿದ್ದಾಗ</string>
+    <string name="find_demo_place">ಡೆಮೊ ಸ್ಥಳ</string>
+    <string name="find_distance">ನಿಮ್ಮಿಂದ ಸುಮಾರು %1$s ದೂರದಲ್ಲಿ</string>
+    <string name="find_open_maps">ಮ್ಯಾಪ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ</string>
+    <string name="find_directions">ದಾರಿ ತೋರಿಸಿ</string>
+    <string name="find_loc_off_title">ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ನೀಡಿ</string>
+    <string name="find_loc_off_body">ನಿಮ್ಮ Reo ದಲ್ಲಿ GPS ಇಲ್ಲ. ನಿಮ್ಮ ಫೋನ್ Reo ದ ಸಿಗ್ನಲ್ ಕೇಳಿದ ಪ್ರತಿ ಬಾರಿಯೂ ಫೋನ್ ಎಲ್ಲಿತ್ತು ಎಂದು ಆ್ಯಪ್ ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದಕ್ಕೆ ನಿಮ್ಮ ಸ್ಥಳ ಬೇಕು. ಅದು ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ.</string>
+    <string name="find_allow">ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ನೀಡಿ</string>
+    <string name="find_sec_settings">ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="find_beacon">\"ನನ್ನ Reo ಹುಡುಕಿ\" ಸಿಗ್ನಲ್</string>
+    <string name="find_beacon_sub" formatted="false">ನಿಮ್ಮ ಫೋನ್ ಅದನ್ನು ಹುಡುಕಲು, ನಿಮ್ಮ Reo ಒಂದು ಸಣ್ಣ ಸಿಗ್ನಲ್ ಕಳುಹಿಸುತ್ತದೆ. ಸುಮಾರು 10% ಬ್ಯಾಟರಿ ಬಳಸುತ್ತದೆ.</string>
+    <string name="find_watch">ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಗಮನಿಸುತ್ತಿರಿ</string>
+    <string name="find_watch_sub">ಪ್ರತಿ 15 ನಿಮಿಷಕ್ಕೊಮ್ಮೆ ಪರಿಶೀಲಿಸಿ, ನಿಮ್ಮ Reo ಕೊನೆಯ ಬಾರಿ ಎಲ್ಲಿ ಕಂಡಿತು ಎಂಬುದನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡುತ್ತದೆ. \"ಯಾವಾಗಲೂ\" ಸ್ಥಳದ ಅನುಮತಿ ಬೇಕು.</string>
+    <string name="find_alert">ಮರೆತು ಬಿಟ್ಟ ಎಚ್ಚರಿಕೆ</string>
+    <string name="find_alert_sub">ನಿಮ್ಮ Reo ನಿಮ್ಮೊಂದಿಗಿದ್ದು ಈಗ ಇಲ್ಲದಿದ್ದಾಗ ತಿಳಿಸುತ್ತದೆ (ಡೀಪ್ ಸೇವರ್‌ನಲ್ಲಿ ಅಲ್ಲ)</string>
+    <string name="find_how_title">\"ನನ್ನ Reo ಹುಡುಕಿ\" ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ</string>
+    <string name="find_how_1">ನಿಮ್ಮ Reo ಪ್ರತಿ 30 ಸೆಕೆಂಡಿಗೊಮ್ಮೆ ಒಂದು ಸಣ್ಣ ಬ್ಲೂಟೂತ್ ಸಿಗ್ನಲ್ ಕಳುಹಿಸುತ್ತದೆ (ಬ್ಯಾಟರಿ ಸೇವರ್‌ನಲ್ಲಿ ಪ್ರತಿ ನಿಮಿಷಕ್ಕೊಮ್ಮೆ, ಡೀಪ್ ಸೇವರ್‌ನಲ್ಲಿ ಪ್ರತಿ 3 ನಿಮಿಷಕ್ಕೊಮ್ಮೆ).</string>
+    <string name="find_how_2">ನಿಮ್ಮ ಫೋನ್ ಅದನ್ನು ಕೇಳಿದಾಗ, ನಿಮ್ಮ ಫೋನ್ ಎಲ್ಲಿದೆ ಎಂಬುದನ್ನು ಆ್ಯಪ್ ಉಳಿಸುತ್ತದೆ. ಅದೇ ಸ್ಥಳ \"ಕೊನೆಯ ಬಾರಿ ಕಂಡದ್ದು\" ಕೆಳಗೆ ಕಾಣುತ್ತದೆ. Reo ಗೆ ಸ್ವಂತ GPS ಇಲ್ಲ.</string>
+    <string name="find_how_3">ಹತ್ತಿರದಲ್ಲಿದ್ದಾಗ ನೀವು ಎಷ್ಟು ಹತ್ತಿರವಿದ್ದೀರಿ ಎಂದು ವೃತ್ತ ತೋರಿಸುತ್ತದೆ, ಮತ್ತು \"Reo ವನ್ನು ರಿಂಗ್ ಮಾಡಿ\" ಒತ್ತಿದರೆ ಅದು ರಿಂಗ್ ಆಗುತ್ತದೆ, ಕಂಪಿಸುತ್ತದೆ ಮತ್ತು \"Here I am!\" ತೋರಿಸುತ್ತದೆ, ಮ್ಯೂಟ್ ಆಗಿದ್ದರೂ. ನಿಲ್ಲಿಸಲು ನಿಮ್ಮ Reo ವನ್ನು ಸ್ಪರ್ಶಿಸಿ.</string>
+    <string name="find_how_4">ನಿಮ್ಮ ಫೋನ್ ಮಾತ್ರ ಅದನ್ನು ರಿಂಗ್ ಮಾಡಬಲ್ಲದು. ಮನೆಯೊಳಗೆ ಬ್ಲೂಟೂತ್ ಸುಮಾರು 10 ರಿಂದ 30 ಮೀಟರ್‌ವರೆಗೆ ತಲುಪುತ್ತದೆ, ಆದ್ದರಿಂದ ಕೊನೆಯ ಸ್ಥಳ ಸರಿಸುಮಾರು ಅಷ್ಟೇ ನಿಖರವಾಗಿರುತ್ತದೆ, ಜೊತೆಗೆ ನಿಮ್ಮ ಫೋನ್‌ನ ಸ್ವಂತ ನಿಖರತೆ.</string>
+    <string name="find_channel">ನನ್ನ Reo ಹುಡುಕಿ</string>
+    <string name="find_channel_desc">ನೀವು ನಿಮ್ಮ Reo ವನ್ನು ಎಲ್ಲೋ ಮರೆತು ಬಂದಿರಬಹುದು ಎನಿಸಿದಾಗ ತಿಳಿಸುತ್ತದೆ</string>
+    <string name="find_left_title">ನೀವು %1$s ಅನ್ನು ಮರೆತು ಬಂದಿರಾ?</string>
+    <string name="h_find_t">ನನ್ನ Reo ಹುಡುಕಿ</string>
+    <string name="h_find_b" formatted="false">ನನ್ನ Reo → ನನ್ನ Reo ಹುಡುಕಿ ಯಲ್ಲಿ ನಿಮ್ಮ ಫೋನ್ ನಿಮ್ಮ Reo ವನ್ನು ಕೊನೆಯ ಬಾರಿ ಎಲ್ಲಿ ಕೇಳಿತು, ಹತ್ತಿರವಾದಂತೆ ದೊಡ್ಡದಾಗುವ ಒಂದು ವೃತ್ತ, ಮತ್ತು ಅದನ್ನು ರಿಂಗ್ ಮಾಡುವ ಒಂದು ಬಟನ್ (ಮ್ಯೂಟ್ ಆಗಿದ್ದರೂ) ಕಾಣುತ್ತವೆ. ನಿಮ್ಮ Reo ದಲ್ಲಿ GPS ಇಲ್ಲ: ಆ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ಫೋನ್ ಇದ್ದ ಸ್ಥಳವೇ ಅದು. ಈ ಸಿಗ್ನಲ್ ಸುಮಾರು 10% ಬ್ಯಾಟರಿ ಬಳಸುತ್ತದೆ ಮತ್ತು ಅಲ್ಲಿಂದಲೇ ಆಫ್ ಮಾಡಬಹುದು.</string>
+    <plurals name="find_left_body">
+        <item quantity="one">ನಿಮ್ಮ ಫೋನ್ ಅದನ್ನು ಕೊನೆಯ ಬಾರಿ %1$d ನಿಮಿಷದ ಹಿಂದೆ ಕೇಳಿತು. ಎಲ್ಲಿ ಎಂದು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</item>
+        <item quantity="other">ನಿಮ್ಮ ಫೋನ್ ಅದನ್ನು ಕೊನೆಯ ಬಾರಿ %1$d ನಿಮಿಷಗಳ ಹಿಂದೆ ಕೇಳಿತು. ಎಲ್ಲಿ ಎಂದು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</item>
+    </plurals>
 </resources>

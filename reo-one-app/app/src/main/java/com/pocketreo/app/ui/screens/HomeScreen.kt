@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
@@ -135,7 +136,8 @@ fun HomeScreen(nav: NavHostController, onTab: (Tab) -> Unit) {
                     BatteryRing(st!!.batteryPct, st.charge == ChargeState.Charging, st.charge == ChargeState.Full, Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(10.dp))
                     Text(if (st.usb) stringResource(if (st.charge == ChargeState.Full) R.string.fully_charged else R.string.charging_now) else leftText(st.batteryPct, st.effectiveMode),
-                        style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleSmall.fontSize, stepSize = 0.5.sp))
                     Text(if (st.autoLevel > 0) stringResource(R.string.mode_auto, stringResource(st.effectiveMode.title)) else stringResource(st.effectiveMode.title), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                 }
                 PartnerCard(Modifier.weight(1f).fillMaxHeight().heightIn(min = 190.dp), profile, p) { onTab(Tab.Chat) }
@@ -148,7 +150,7 @@ fun HomeScreen(nav: NavHostController, onTab: (Tab) -> Unit) {
                 }
                 QuickAction(Icons.Rounded.ChatBubble, stringResource(R.string.qa_message), c.sky, Modifier.weight(1f)) { onTab(Tab.Chat) }
                 QuickAction(Icons.Rounded.EmojiEmotions, stringResource(R.string.qa_faces), c.peach, Modifier.weight(1f)) { onTab(Tab.Faces) }
-                QuickAction(Icons.Rounded.Schedule, stringResource(R.string.qa_sync_clock), c.mint, Modifier.weight(1f)) { vm.syncClock(); FxBus.bursts.tryEmit(Burst(it, Fx.Sparkles, 10)) }
+                QuickAction(Icons.Rounded.Radar, stringResource(R.string.qa_find), c.mint, Modifier.weight(1f)) { vm.navigateTo.value = com.pocketreo.app.ui.Routes.FIND }
             }
             Spacer(Modifier.height(12.dp))
             // ---- update banner

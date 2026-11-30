@@ -6,6 +6,11 @@
   games) and extra settings (power mode, sound, motion wake, message alerts, auto saver); `…1203` messages (read the inbox,
   send a text or face through the pet, mark read, notifications). See `docs/APP_PROTOCOL.md`.
 * The App Pair window stays open while the app is in use and closes 30 s after its last request.
+* **Find my Reo** (`src/find_core.h`): a 1-second Bluetooth beacon every 30 / 60 / 180 s (by power mode, also while
+  napping) lets the owner's phone record where it last saw the pet and show a hot/cold radar. The bonded phone can make
+  the pet ring (chime even when muted, buzz, "Here I am!"; a touch stops it). Pairing outside App Pair always fails.
+  Switch it off from the app; about 10 % of battery life. Tests: `tests/test_find.cpp`. Battery model and
+  `docs/POWER_MODES.md` include it.
 * Version 3.2.0 (0x00030200). A signed 3.2.0 package (development key) ships inside the app for the demo and for testing.
 * Tools to export the face atlas and the U8g2 fonts for the app (`tools/export_app_faces.cpp`, `tools/export_app_fonts.c`).
 

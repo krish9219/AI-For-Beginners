@@ -289,9 +289,9 @@
     <string name="running_in">Running in %1$s</string>
     <string name="auto_saver_active">Auto saver is on because the battery is low</string>
     <string name="choose_mode">Choose a mode</string>
-    <string name="pm_normal_days">About 2 days · 1.5 to 2.5 days</string>
-    <string name="pm_saver_days">About 3.7 days · 2.1 to 4.8 days</string>
-    <string name="pm_deep_days">About 11 days · 7.5 to 13.6 days</string>
+    <string name="pm_normal_days">About 2 days · 1.4 to 2.2 days</string>
+    <string name="pm_saver_days">About 3.4 days · 2.0 to 4.3 days</string>
+    <string name="pm_deep_days">About 10 days · 7.0 to 12.3 days</string>
     <string name="pm_normal_detail">Checks for messages every 3 seconds · screen stays on 10 seconds · full brightness</string>
     <string name="pm_saver_detail">Checks every 6 seconds · screen stays on 8 seconds · medium brightness</string>
     <string name="pm_deep_detail">Checks every 20 seconds, so messages take about 10 seconds · screen stays on 5 seconds · low brightness</string>
@@ -321,7 +321,7 @@
     <string name="source_file">from a file</string>
     <string name="source_server">from %1$s</string>
     <string name="whats_new">What\'s new</string>
-    <string name="notes_3_2_0">Reo One app support: live status, power modes and messages from your phone. Faster connection after App Pair. Stability improvements.</string>
+    <string name="notes_3_2_0">Reo One app support: live status, power modes and messages from your phone. Find my Reo: see where your Reo was last seen and make it ring. Faster connection after App Pair. Stability improvements.</string>
     <string name="notes_file">Installed from a file (developer)</string>
     <string name="signed_ok">Signed by Pocket Reo</string>
     <string name="signed_bad">Not officially signed</string>
@@ -475,7 +475,7 @@
     <string name="no_ble_title">This phone has no Bluetooth LE</string>
     <string name="no_ble_body">Reo One needs Bluetooth LE to talk to a Pocket Reo. You can still use the demo pet.</string>
     <string name="allow_bt_title">Allow Bluetooth</string>
-    <string name="allow_bt_body">Reo One uses Bluetooth only to find and talk to your pet. It never uses it to find your location.</string>
+    <string name="allow_bt_body">Reo One uses Bluetooth to find and talk to your pet, and your location only to remember where your phone last saw it (Find my Reo). Both stay on this phone.</string>
     <string name="allow">Allow</string>
     <string name="bt_off_title">Turn on Bluetooth</string>
     <string name="bt_off_body">Bluetooth is turned off on this phone.</string>
@@ -594,4 +594,54 @@
     <string name="nfc_e_failed">Saving didn\'t work. Hold your phone still and try again.</string>
     <string name="nfc_upi_note">UPI links open payment apps on Android phones. iPhones may not open them.</string>
     <string name="nfc_cancel">Stop</string>
+    <string name="qa_find">Find</string>
+    <string name="find_title">Find my Reo</string>
+    <string name="find_sub">Where it was last seen, and make it ring</string>
+    <string name="find_searching">Listening for your Reo…</string>
+    <string name="find_not_heard">Not nearby right now</string>
+    <string name="find_not_heard_body">Your Reo checks in every 30 seconds (every minute in Battery saver, every 3 minutes in Deep saver). Keep this screen open, or see where it was last seen below.</string>
+    <string name="find_very_close">Very close</string>
+    <string name="find_near">Nearby</string>
+    <string name="find_far">Far away</string>
+    <string name="find_hint_warmer">Walk around: the circle grows as you get closer.</string>
+    <string name="find_heard_ago">Last heard %1$s</string>
+    <string name="find_beacon_off_note">Your Reo\'s Find my Reo beacon is off. Turn it on below so your phone can find it.</string>
+    <string name="find_ring">Ring my Reo</string>
+    <string name="find_ring_stop">Stop ringing</string>
+    <string name="find_waiting">Waiting for your Reo to check in…</string>
+    <string name="find_connecting">Connecting…</string>
+    <string name="find_ringing">Ringing! Follow the sound.</string>
+    <string name="find_ring_failed">Couldn\'t reach your Reo. Move closer and try again.</string>
+    <string name="find_last_seen">Last seen</string>
+    <string name="find_last_seen_never">Not seen yet. Open this screen once near your Reo, and the app will remember where it is.</string>
+    <string name="find_last_seen_acc">Within about %1$d m</string>
+    <string name="find_last_seen_via_app">while connected to the app</string>
+    <string name="find_demo_place">Demo place</string>
+    <string name="find_distance">About %1$s from you</string>
+    <string name="find_open_maps">Open in Maps</string>
+    <string name="find_directions">Directions</string>
+    <string name="find_loc_off_title">Allow location</string>
+    <string name="find_loc_off_body">Your Reo has no GPS. The app remembers where your phone was each time it heard your Reo, so it needs your location. It stays on this phone.</string>
+    <string name="find_allow">Allow location</string>
+    <string name="find_sec_settings">Settings</string>
+    <string name="find_beacon">Find my Reo beacon</string>
+    <string name="find_beacon_sub" formatted="false">Your Reo sends a short signal so your phone can find it. Uses about 10% of the battery.</string>
+    <string name="find_watch">Keep watch in the background</string>
+    <string name="find_watch_sub">Checks every 15 minutes and updates where your Reo was last seen. Needs location access \"all the time\".</string>
+    <string name="find_alert">Left-behind alert</string>
+    <string name="find_alert_sub">Tells you when your Reo was with you and isn\'t any more (not in Deep saver)</string>
+    <string name="find_how_title">How Find my Reo works</string>
+    <string name="find_how_1">Your Reo sends a short Bluetooth signal every 30 seconds (every minute in Battery saver, every 3 minutes in Deep saver).</string>
+    <string name="find_how_2">When your phone hears it, the app saves where your phone is. That is the place shown under \"Last seen\". Your Reo itself has no GPS.</string>
+    <string name="find_how_3">Nearby, the circle shows how close you are, and \"Ring my Reo\" makes it chime, buzz and show \"Here I am!\", even when it\'s muted. Touch your Reo to stop it.</string>
+    <string name="find_how_4">Only your phone can ring it. Bluetooth reaches about 10 to 30 metres indoors, so the last-seen place is accurate to about that, plus your phone\'s own accuracy.</string>
+    <string name="find_channel">Find my Reo</string>
+    <string name="find_channel_desc">Tells you when you may have left your Reo behind</string>
+    <string name="find_left_title">Did you leave %1$s behind?</string>
+    <string name="h_find_t">Find my Reo</string>
+    <string name="h_find_b" formatted="false">My Reo → Find my Reo shows where your phone last heard your Reo, a circle that grows as you get closer, and a button that makes it ring (even when it\'s muted). Your Reo has no GPS: the place is where your phone was at that moment. The beacon uses about 10% of the battery and can be turned off there.</string>
+    <plurals name="find_left_body">
+        <item quantity="one">Your phone last heard it %1$d minute ago. Tap to see where.</item>
+        <item quantity="other">Your phone last heard it %1$d minutes ago. Tap to see where.</item>
+    </plurals>
 </resources>

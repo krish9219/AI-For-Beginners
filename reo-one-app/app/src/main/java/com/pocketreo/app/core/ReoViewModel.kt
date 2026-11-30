@@ -254,6 +254,60 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
     fun abortUpdate() { _link.value?.abortOta() }
     fun clearOta() { demo?.clearOta() }
 
+    // ---------------------------------------------------------------- Find my Reo
+    private val _finder = MutableStateFlow<Finder?>(null)
+    val finder: StateFlow<Finder?> = _finder
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val findState: StateFlow<FindState> = _finder.flatMapLatest { it?.state ?: flowOf(FindState()) }.stateIn(viewModelScope, SharingStarted.Eagerly, FindState())
+    /** Where the phone was when it last heard (or connected to) the pet. The demo pet has its own, labelled, demo place. */
+    val lastSeen = MutableStateFlow<LastSeen?>(null)
+    val findWatch = MutableStateFlow(prefs.getBoolean("findWatch", false))
+    val findAlert = MutableStateFlow(prefs.getBoolean("findAlert", true))
+    private var lastFix = 0L
+
+    private fun newFinder(l: PetLink?) {
+        _finder.value?.close()
+        _finder.value = when (l) {
+            is DemoPet -> com.pocketreo.app.demo.DemoFinder(viewModelScope, l)
+            is BleLink -> com.pocketreo.app.ble.BleFinder(getApplication(), viewModelScope, l.link.value.address) { frame ->
+                if (linkState.value.phase == LinkPhase.Connected) l.writeExt(frame) else null }
+            else -> null
+        }
+        lastSeen.value = if (l is DemoPet) DEMO_PLACE.copy(time = System.currentTimeMillis() - 4 * 60_000) else FindStore.load(prefs)
+    }
+
+    /** Saves where the phone is now as the pet's last-seen place (at most once a minute). */
+    private fun recordPlace(viaApp: Boolean) {
+        if (isDemo) { lastSeen.value = lastSeen.value?.copy(time = System.currentTimeMillis()); return }
+        val now = System.currentTimeMillis()
+        if (now - lastFix < 60_000) return
+        lastFix = now
+        viewModelScope.launch {
+            val loc = Locator.current(getApplication()) ?: return@launch
+            val ls = LastSeen(loc.latitude, loc.longitude, loc.accuracy, System.currentTimeMillis(), viaApp)
+            FindStore.save(prefs, ls); lastSeen.value = ls
+        }
+    }
+
+    init {   // after the Find properties above (initialisers run in order)
+        _link.onEach { newFinder(it) }.launchIn(viewModelScope)
+        @OptIn(ExperimentalCoroutinesApi::class)
+        _finder.flatMapLatest { it?.heard ?: emptyFlow() }.onEach { recordPlace(false) }.launchIn(viewModelScope)
+        linkState.map { it.phase == LinkPhase.Connected }.distinctUntilChanged().onEach { if (it) recordPlace(true) }.launchIn(viewModelScope)
+        pet.onEach { p -> p?.status?.effectiveMode?.let { prefs.edit().putInt("findMode", it.ordinal).apply() } }.launchIn(viewModelScope)
+    }
+
+    fun startFinding() { _finder.value?.start() }
+    fun stopFinding() { _finder.value?.stop() }
+    fun ring() { sfx.both(Sound.Magic, Haptic.Click); _finder.value?.ring(30) }
+    fun stopRing() { _finder.value?.stopRing() }
+    fun setFindBeacon(on: Boolean) = act({ writeExt(ExtFrame.write(ExtFrame.M_FIND, findOff = !on)) })
+    fun setFindWatch(on: Boolean) {
+        findWatch.value = on; prefs.edit().putBoolean("findWatch", on).apply()
+        com.pocketreo.app.work.FindWatchWorker.schedule(getApplication(), on && !isDemo)
+    }
+    fun setFindAlert(on: Boolean) { findAlert.value = on; prefs.edit().putBoolean("findAlert", on).apply() }
+
     // ---------------------------------------------------------------- NFC tap-to-share sticker
     sealed interface NfcUi {
         data object Idle : NfcUi
@@ -306,9 +360,11 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
         } finally { runCatching { nfcA.close() } }
     }
 
-    override fun onCleared() { _link.value?.close(); sfx.release() }
+    override fun onCleared() { _finder.value?.close(); _link.value?.close(); sfx.release() }
 
     companion object {
+        /** The demo pet's pretend last-seen place (shown with a "demo" label). */
+        val DEMO_PLACE = LastSeen(12.9716, 77.5946, 18f, 0, false)
         const val DEFAULT_UPDATE_URL = "https://raw.githubusercontent.com/krish9219/AI-For-Beginners/main/pocket-reo-firmware/release/update.json"
     }
 }
