@@ -86,8 +86,8 @@ constexpr uint32_t REO_MSG_BURST_MS = REO_DEEP_PERIOD_S * 1000 + 1600;
 constexpr float REO_WAKE_MOTION_G = 0.25f;       // pickup threshold seen at a listen wake
 
 // ---- firmware identity (compared by the OTA updater) -----------------------
-constexpr uint32_t REO_FW_VERSION = 0x00030100;   // 0x00MMmmpp = 3.1.0
-#define REO_FW_VERSION_STR "3.1.0"
+constexpr uint32_t REO_FW_VERSION = 0x00030200;   // 0x00MMmmpp = 3.2.0 (app protocol)
+#define REO_FW_VERSION_STR "3.2.0"
 
 constexpr char REO_OTA_SERVICE[] = "da7e1300-4ee7-49b0-a913-29a94b245e10";
 constexpr char REO_OTA_CTRL[]    = "da7e1301-4ee7-49b0-a913-29a94b245e10";   // write: BEGIN/END/ABORT, notify: status
@@ -97,3 +97,6 @@ constexpr char REO_OTA_DEV[]     = "da7e1304-4ee7-49b0-a913-29a94b245e10";   // 
 
 constexpr char REO_SETTINGS_SERVICE[] = "da7e1200-4ee7-49b0-a913-29a94b245e10";
 constexpr char REO_SETTINGS_VALUE[]   = "da7e1201-4ee7-49b0-a913-29a94b245e10";
+// v3.2 app protocol (Reo One app). See docs/APP_PROTOCOL.md.
+constexpr char REO_SETTINGS_EXT[]     = "da7e1202-4ee7-49b0-a913-29a94b245e10";   // read: live status · write: power/sound/alert settings
+constexpr char REO_SETTINGS_MSG[]     = "da7e1203-4ee7-49b0-a913-29a94b245e10";   // read: one inbox entry · write: select/send/mark read · notify: inbox events

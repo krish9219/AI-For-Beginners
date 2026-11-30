@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.Reo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/reo_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Theme.Reo.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/reo_pink</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Reo</item>
+    </style>
+    <color name="reo_bg">#FFF6F1</color>
+    <color name="reo_pink">#F6B3C1</color>
+</resources>

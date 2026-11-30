@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.0 — Reo One app protocol
+
+* New BLE characteristics for the Reo One app: `…1202` live status (battery, charging, switch, power mode, unread, pairing,
+  games) and extra settings (power mode, sound, motion wake, message alerts, auto saver); `…1203` messages (read the inbox,
+  send a text or face through the pet, mark read, notifications). See `docs/APP_PROTOCOL.md`.
+* The App Pair window stays open while the app is in use and closes 30 s after its last request.
+* Version 3.2.0 (0x00030200). A signed 3.2.0 package (development key) ships inside the app for the demo and for testing.
+* Tools to export the face atlas and the U8g2 fonts for the app (`tools/export_app_faces.cpp`, `tools/export_app_fonts.c`).
+
 ## 3.1
 
 **Wiring changed:** the slide switch is now a *logic input* on GPIO 3 (100 kΩ pull-down, switch to 3V3) and USB 5 V is sensed on GPIO 1

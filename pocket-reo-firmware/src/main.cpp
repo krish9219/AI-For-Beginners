@@ -1075,6 +1075,73 @@ class AppValueCallbacks : public NimBLECharacteristicCallbacks {
 AppServerCallbacks appCallbacks;
 AppValueCallbacks valueCallbacks;
 
+// ---------------------------------------------------------------- v3.2 app protocol: status + extra settings + messages
+// Same rules as the settings characteristic: bonded, authenticated, encrypted link, App Pair window open, the one allowed
+// connection. BLE callbacks only copy bytes; everything is applied in appTick() on the main loop.
+constexpr uint8_t EXT_VERSION = 0x01, EXT_MASK = 0x1f;
+struct ExtFrame { uint8_t b[24]; };
+ExtFrame extSnapshot = {};
+uint8_t extPending[8] = {};
+bool extHasPending = false;
+struct MsgFrame { uint8_t b[40]; };
+MsgFrame msgSnapshot = {};
+uint8_t msgSelect = 0;                          // inbox entry the next read returns (0 = newest)
+uint8_t msgCmd[2 + Msg::TEXT_CAP] = {};
+uint8_t msgCmdLen = 0;
+volatile uint32_t appActivityAt = 0;            // last authorised read/write (keeps the window open while the app is in use)
+NimBLECharacteristic *bleExt = nullptr, *bleMsg = nullptr;
+
+class ExtCallbacks : public NimBLECharacteristicCallbacks {
+public:
+    void onRead(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
+        ExtFrame f = {};
+        portENTER_CRITICAL(&appMux);
+        if (bleAuthorizedApp(desc)) { f = extSnapshot; appActivityAt = millis(); }
+        portEXIT_CRITICAL(&appMux);
+        c->setValue(f.b,sizeof f.b);
+    }
+    void onWrite(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
+        const auto v = c->getValue();
+        const uint8_t *p = reinterpret_cast<const uint8_t *>(v.data());
+        portENTER_CRITICAL(&appMux);
+        if (bleAuthorizedApp(desc) && v.size() == sizeof extPending && p[0] == EXT_VERSION && p[1] && !(p[1] & ~EXT_MASK) &&
+            p[2] <= 3 && p[3] <= 1 && p[4] <= 1 && p[5] <= 1 && p[6] <= 1 && p[7] == 0) {
+            memcpy(extPending,p,sizeof extPending); extHasPending = true; appActivityAt = millis();
+        }
+        portEXIT_CRITICAL(&appMux);
+    }
+    static bool bleAuthorizedApp(ble_gap_conn_desc *d) {
+        return d->sec_state.encrypted && d->sec_state.authenticated && d->sec_state.bonded &&
+               appWindow && d->conn_handle == appHandle;
+    }
+};
+
+class MsgCallbacks : public NimBLECharacteristicCallbacks {
+    void onRead(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
+        MsgFrame f = {};
+        portENTER_CRITICAL(&appMux);
+        if (ExtCallbacks::bleAuthorizedApp(desc)) { f = msgSnapshot; appActivityAt = millis(); }
+        portEXIT_CRITICAL(&appMux);
+        c->setValue(f.b,sizeof f.b);
+    }
+    void onWrite(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
+        const auto v = c->getValue();
+        const uint8_t *p = reinterpret_cast<const uint8_t *>(v.data());
+        const size_t n = v.size();
+        portENTER_CRITICAL(&appMux);
+        if (ExtCallbacks::bleAuthorizedApp(desc) && n) {
+            appActivityAt = millis();
+            if (p[0] == 0x01 && n == 2 && p[1] < Msg::INBOX_N) msgSelect = p[1];
+            else if ((p[0] == 0x02 && n >= 3 && n <= sizeof msgCmd) || (p[0] == 0x03 && n == 1)) {
+                memcpy(msgCmd,p,n); msgCmdLen = (uint8_t)n;
+            }
+        }
+        portEXIT_CRITICAL(&appMux);
+    }
+};
+ExtCallbacks extCallbacks;
+MsgCallbacks msgCallbacks;
+
 // ---------------------------------------------------------------- over-the-air update (phone -> pet over BLE)
 // The pet never needs the internet or Wi-Fi credentials: the phone app downloads a signed package and streams it.
 // Rules (core logic is unit-tested on a PC, see ota_core.h): authorised bond, idle, switch ON, charger connected,
@@ -1275,6 +1342,14 @@ bool openApp(uint32_t now) {
             NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::READ_AUTHEN |
             NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN);
         bleValue->setCallbacks(&valueCallbacks);
+        bleExt = service->createCharacteristic(REO_SETTINGS_EXT,
+            NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::READ_AUTHEN |
+            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN);
+        bleExt->setCallbacks(&extCallbacks);
+        bleMsg = service->createCharacteristic(REO_SETTINGS_MSG,
+            NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::READ_AUTHEN |
+            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN | NIMBLE_PROPERTY::NOTIFY);
+        bleMsg->setCallbacks(&msgCallbacks);
         service->start();
         // Update service: authenticated, encrypted writes only (same passkey bond as the settings service)
         auto *otaSvc = bleServer->createService(REO_OTA_SERVICE);
@@ -1320,8 +1395,13 @@ void closeApp(uint32_t now) {
     if (screen == AppPair) page(Settings,now,SAppPair);
 }
 
+void appExtTick(uint32_t now);
 void appTick(uint32_t now) {
+    if (appWindow && appHandle != 0xffff && appActivityAt && now - appActivityAt < 30000 &&
+        static_cast<int32_t>(now + 30000 - appUntil) > 0)
+        appUntil = now + 30000;                     // the app is in use: keep the window open (closes 30 s after the last request)
     if (appWindow && due(now,appUntil)) closeApp(now);
+    appExtTick(now);
     AppWrite w;
     for (unsigned i = 0; i < 4 && appQueue && xQueueReceive(appQueue,&w,0); ++i) {
         portENTER_CRITICAL(&appMux);
@@ -1360,6 +1440,88 @@ void appTick(uint32_t now) {
     portENTER_CRITICAL(&appMux);
     appSnapshot = f;
     portEXIT_CRITICAL(&appMux);
+}
+
+void wr32le(uint8_t *b, uint32_t v) { b[0] = v; b[1] = v >> 8; b[2] = v >> 16; b[3] = v >> 24; }
+
+// Applies queued app writes and rebuilds the status / message snapshots the BLE task hands out.
+void appExtTick(uint32_t now) {
+    uint8_t e[8]; bool haveExt;
+    uint8_t cmd[sizeof msgCmd]; uint8_t cmdLen;
+    portENTER_CRITICAL(&appMux);
+    haveExt = extHasPending; memcpy(e,extPending,sizeof e); extHasPending = false;
+    cmdLen = msgCmdLen; memcpy(cmd,msgCmd,sizeof cmd); msgCmdLen = 0;
+    const uint8_t sel = msgSelect;
+    portEXIT_CRITICAL(&appMux);
+    if (!appWindow) return;
+
+    if (haveExt) {
+        const uint8_t m = e[1];
+        if ((m & 1) && (e[2] < 3 || cfg.devMode) && cfg.powerMode != e[2]) { cfg.powerMode = e[2]; changed(); applyContrast(); }
+        if ((m & 2) && cfg.sound != e[3]) { cfg.sound = e[3]; changed(); }
+        if ((m & 4) && cfg.motionWakeOff != e[4]) { cfg.motionWakeOff = e[4]; changed(); }
+        if ((m & 8) && cfg.msgQuiet != e[5]) { cfg.msgQuiet = e[5]; changed(); }
+        if ((m & 16) && cfg.autoSaverOff != e[6]) { cfg.autoSaverOff = e[6]; changed(); applyContrast(); }
+    }
+    uint8_t notifyEvt = 0, notifyErr = 0;
+    if (cmdLen && cmd[0] == 0x02) {                  // send through the pet: 02 type b text...
+        char text[Msg::TEXT_CAP] = {};
+        const size_t tl = cmdLen > 3 ? cmdLen - 3 : 0;
+        memcpy(text,cmd + 3,tl < Msg::MAX_TEXT ? tl : Msg::MAX_TEXT);
+        char clean[Msg::TEXT_CAP];
+        Msg::sanitize(clean,text,Msg::TEXT_CAP);
+        const uint8_t type = cmd[1], b = cmd[2];
+        if (type > Msg::Face || (type == Msg::Face && b >= Faces::count) || (type == Msg::Text && !clean[0])) notifyErr = 4;
+        else if (!paired()) notifyErr = 1;
+        else if (!radioOK) notifyErr = 2;
+        else {
+            radioEnv.now = now;
+            if (msgEngine.send(type,b,clean,now) == Msg::Engine<RadioEnv>::Busy) notifyErr = 3;
+            else inboxChanged();
+        }
+        notifyEvt = 0x93;
+    } else if (cmdLen && cmd[0] == 0x03) { inbox.markAllRead(); inboxChanged(); }
+
+    // status snapshot (24 bytes, little endian)
+    ExtFrame x = {};
+    x.b[0] = EXT_VERSION; x.b[1] = Battery::pct();
+    const uint16_t mv = (uint16_t)(Battery::volts() * 1000.0f + 0.5f);
+    x.b[2] = mv; x.b[3] = mv >> 8;
+    x.b[4] = (usbPresent() ? 1 : 0) | (chargeTracker.s == ChargeLogic::Charging ? 2 : 0) | (chargeTracker.s == ChargeLogic::Full ? 4 : 0) |
+             (switchOn() ? 8 : 0) | (paired() ? 16 : 0) | (cfg.devMode ? 32 : 0) | (Battery::low() ? 64 : 0) | (msgEngine.out.active ? 128 : 0);
+    x.b[5] = cfg.powerMode; x.b[6] = curMode(); x.b[7] = autoSaver.level;
+    x.b[8] = cfg.sound; x.b[9] = cfg.motionWakeOff; x.b[10] = cfg.msgQuiet; x.b[11] = cfg.autoSaverOff;
+    x.b[12] = (uint8_t)inbox.unread(); x.b[13] = inbox.count;
+    wr32le(x.b + 14,paired() ? cfg.pairingDate : 0);
+    x.b[18] = cfg.wins > 65535 ? 255 : cfg.wins; x.b[19] = cfg.wins > 65535 ? 255 : cfg.wins >> 8;
+    x.b[20] = cfg.losses > 65535 ? 255 : cfg.losses; x.b[21] = cfg.losses > 65535 ? 255 : cfg.losses >> 8;
+    x.b[22] = online(now) ? 1 : 0; x.b[23] = mood && !due(now,moodUntil) ? mood : cfg.face;
+
+    // the selected inbox entry (40 bytes)
+    MsgFrame mf = {};
+    mf.b[0] = sel; mf.b[1] = inbox.count;
+    if (const Msg::Entry *en = inbox.newest(sel)) {
+        mf.b[2] = en->type; mf.b[3] = en->face; mf.b[4] = en->dir; mf.b[5] = en->flag;
+        wr32le(mf.b + 6,en->id); wr32le(mf.b + 10,en->when);
+        memcpy(mf.b + 14,en->text,Msg::MAX_TEXT + 1);
+    }
+    portENTER_CRITICAL(&appMux);
+    extSnapshot = x; msgSnapshot = mf;
+    portEXIT_CRITICAL(&appMux);
+
+    // inbox events for the connected app: 91 new received, 92 delivery changed, 93 send result
+    static uint8_t lastCount = 0, lastUnread = 0, lastDelivered = 0;
+    uint8_t delivered = 0;
+    for (int k = 0; k < inbox.count; ++k) { const Msg::Entry *en = inbox.newest(k); if (en->dir == 1 && en->flag) ++delivered; }
+    if (!notifyEvt) {
+        if (inbox.unread() > lastUnread || (inbox.count != lastCount && inbox.unread())) notifyEvt = 0x91;
+        else if (delivered != lastDelivered) notifyEvt = 0x92;
+    }
+    lastCount = inbox.count; lastUnread = (uint8_t)inbox.unread(); lastDelivered = delivered;
+    if (notifyEvt && bleMsg && appHandle != 0xffff) {
+        uint8_t nb[4] = {notifyEvt,notifyErr,inbox.count,(uint8_t)inbox.unread()};
+        bleMsg->setValue(nb,sizeof nb); bleMsg->notify();
+    }
 }
 
 bool imuOK = false, haveGravity = false, tiltReady = true;

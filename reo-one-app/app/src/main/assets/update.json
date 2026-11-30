@@ -1,0 +1,10 @@
+{
+  "version": "3.2.0",
+  "minFrom": "3.1.0",
+  "hardware": 1,
+  "size": 1122832,
+  "sha256": "9abcf72468f2fc88551e6cfdaff1cb6cb61a7d1d407e03bcfce277300924daf2",
+  "package": "PocketReo-3.2.0.reo",
+  "packageSha256": "d2410eec35554120dafdec016a7567ed7aceed72629b3c55e2443d617e31c641",
+  "notes": "Reo One app support: live status, power modes and messages from your phone. Faster wake from App Pair. Stability fixes."
+}
