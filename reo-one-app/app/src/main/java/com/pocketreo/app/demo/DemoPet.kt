@@ -65,11 +65,11 @@ class DemoPet(private val scope: CoroutineScope, startVersion: FwVersion = FwVer
         seed(now - 3 * 3600_000L, false, "Thinking of you")
         scope.launch {
             log("demo: advertising da7e1200 · App Pair window open")
-            delay(650); _link.value = _link.value.copy(phase = LinkPhase.Pairing, detail = "Passkey 482 913")
-            delay(700); _link.value = _link.value.copy(phase = LinkPhase.Syncing, detail = "Reading status")
+            delay(650); _link.value = _link.value.copy(phase = LinkPhase.Pairing, detail = com.pocketreo.app.R.string.d_enter_code)
+            delay(700); _link.value = _link.value.copy(phase = LinkPhase.Syncing, detail = com.pocketreo.app.R.string.d_setting_up)
             log("demo: bonded (LE Secure Connections) · MTU 247")
             delay(500); syncClock(); publish()
-            _link.value = _link.value.copy(phase = LinkPhase.Connected, detail = "")
+            _link.value = _link.value.copy(phase = LinkPhase.Connected, detail = 0)
             tick()
         }
     }
@@ -177,7 +177,7 @@ class DemoPet(private val scope: CoroutineScope, startVersion: FwVersion = FwVer
                 _events.emit(PetEvent.Delivered(msg.id))
                 delay(Random.nextLong(2500, 6000))
                 if (Random.nextInt(100) < 85) reply(msg)
-            } else _events.emit(PetEvent.Notice("Not delivered: your partner's pet may be off or out of range", true))
+            } else _events.emit(PetEvent.Notice(com.pocketreo.app.R.string.n_not_delivered, true))
         }
         return true
     }
@@ -262,13 +262,13 @@ class DemoPet(private val scope: CoroutineScope, startVersion: FwVersion = FwVer
             if (!sha.digest().contentEquals(pkg.manifest.sha256)) { fail(Ota.Err.HashMismatch, total, total); return@launch }
             log("notify 1301: 83 00 · hash ok, installing · restarting into ${pkg.manifest.version}")
             _ota.value = OtaProgress(OtaPhase.Restarting, total, total)
-            _link.value = _link.value.copy(phase = LinkPhase.Disconnected, detail = "Pet restarting")
+            _link.value = _link.value.copy(phase = LinkPhase.Disconnected, detail = com.pocketreo.app.R.string.d_restarting)
             delay(2600)
             version = pkg.manifest.version
-            _link.value = _link.value.copy(phase = LinkPhase.Syncing, detail = "Reconnecting")
+            _link.value = _link.value.copy(phase = LinkPhase.Syncing, detail = com.pocketreo.app.R.string.d_setting_up)
             delay(1200)
             log("demo: new firmware ${pkg.manifest.version} confirmed after 8 s probation (rollback cancelled)")
-            _link.value = _link.value.copy(phase = LinkPhase.Connected, detail = "")
+            _link.value = _link.value.copy(phase = LinkPhase.Connected, detail = 0)
             publish()
             _ota.value = OtaProgress(OtaPhase.Done, total, total)
         }

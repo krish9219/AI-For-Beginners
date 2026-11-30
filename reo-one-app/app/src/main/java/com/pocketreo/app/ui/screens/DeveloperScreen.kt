@@ -1,5 +1,8 @@
 package com.pocketreo.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.pocketreo.app.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -43,73 +46,70 @@ fun DeveloperScreen(onBack: () -> Unit, onLog: () -> Unit) {
     val pickKey = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) ctx.contentResolver.openInputStream(u)?.use { it.readBytes() }?.let { b ->
             if (b.size == 65 && b[0].toInt() == 4) keyText = b.joinToString("") { "%02x".format(it) }
-            else vm.notice.value = PetEvent.Notice("A developer key file is 65 bytes (developer_public.bin)", true)
+            else vm.notice.value = PetEvent.Notice(R.string.dev_key_file_bad, true)
         }
     }
     Box(Modifier.fillMaxSize()) {
         BlobBackground()
         Column(Modifier.fillMaxSize()) {
-            TopBar("Developer", onBack)
+            TopBar(stringResource(R.string.developer), onBack)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
                 ReoCard(Modifier.fillMaxWidth(), color = c.plum.copy(alpha = 0.1f)) {
-                    Text("For makers and tinkerers", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                    Text("Developer mode lets your pet accept firmware you build and sign yourself, with the same safety rules (charger, 50% battery, hash check, automatic rollback). " +
-                        "It's stored on the pet and synced from here.", style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                    Text(stringResource(R.string.dev_intro_title), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                    Text(stringResource(R.string.dev_intro_body), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                 }
-                SectionLabel("On your pet")
+                SectionLabel(stringResource(R.string.sec_on_pet))
                 ReoCard(Modifier.fillMaxWidth(), pad = 8.dp) {
-                    ToggleRow(Icons.Rounded.Code, c.plum, "Developer mode", if (info?.devMode == true) "On · allows reinstalling older versions" else "Off · only official, newer updates",
+                    ToggleRow(Icons.Rounded.Code, c.plum, stringResource(R.string.dev_mode), stringResource(if (info?.devMode == true) R.string.dev_mode_on_sub else R.string.dev_mode_off_sub),
                         info?.devMode ?: false, info != null) { on -> if (on) confirm = true else vm.setDevMode(false) }
-                    SettingRow(Icons.Rounded.Key, c.gold, "Developer key", if (info?.devKey == true) "Enrolled" else "Not enrolled", trailing = {
-                        if (info?.devKey == true) TextButton({ vm.forgetDevKey() }) { Text("Remove", color = c.danger) }
+                    SettingRow(Icons.Rounded.Key, c.gold, stringResource(R.string.dev_key), stringResource(if (info?.devKey == true) R.string.dev_key_enrolled else R.string.dev_key_none), trailing = {
+                        if (info?.devKey == true) TextButton({ vm.forgetDevKey() }) { Text(stringResource(R.string.remove), color = c.danger) }
                     })
                 }
                 if (info?.devMode == true && info.devKey != true) {
                     Spacer(Modifier.height(10.dp))
                     ReoCard(Modifier.fillMaxWidth()) {
-                        Text("Enrol your public key", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                        Text("Make one on your computer: python3 tools/ota_keygen.py --dev yourname. Then load developer_public.bin or paste its 130 hex characters.",
+                        Text(stringResource(R.string.dev_enrol_title), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                        Text(stringResource(R.string.dev_enrol_body),
                             style = MaterialTheme.typography.bodySmall, color = c.ink2)
                         OutlinedTextField(keyText, { keyText = it.filter { ch -> ch.isLetterOrDigit() }.take(130) }, Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), placeholder = { Text("04ab…", color = c.ink3) },
                             shape = RoundedCornerShape(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GhostButton("Load file", Modifier.weight(1f), Icons.Rounded.FileOpen) { pickKey.launch(arrayOf("*/*")) }
-                            BigButton("Enrol", Modifier.weight(1f), enabled = keyText.length == 130 && keyText.startsWith("04")) {
+                            GhostButton(stringResource(R.string.dev_load_file), Modifier.weight(1f), Icons.Rounded.FileOpen) { pickKey.launch(arrayOf("*/*")) }
+                            BigButton(stringResource(R.string.dev_enrol), Modifier.weight(1f), enabled = keyText.length == 130 && keyText.startsWith("04")) {
                                 vm.enrollDevKey(keyText.chunked(2).map { it.toInt(16).toByte() }.toByteArray())
                             }
                         }
                     }
                 }
-                SectionLabel("Your own builds")
+                SectionLabel(stringResource(R.string.sec_own_builds))
                 ReoCard(Modifier.fillMaxWidth(), pad = 8.dp) {
-                    SettingRow(Icons.Rounded.UploadFile, c.sky, "Install an update from a file", "Pick a signed .reo package; open Software update to install", onClick = { pickReo.launch(arrayOf("*/*")) })
-                    SettingRow(Icons.Rounded.Terminal, c.mint, "Protocol log", "Every frame the app and pet exchange", onClick = onLog)
+                    SettingRow(Icons.Rounded.UploadFile, c.sky, stringResource(R.string.dev_install_file), stringResource(R.string.dev_install_file_sub), onClick = { pickReo.launch(arrayOf("*/*")) })
+                    SettingRow(Icons.Rounded.Terminal, c.mint, stringResource(R.string.protocol_log), stringResource(R.string.protocol_log_sub), onClick = onLog)
                 }
-                SectionLabel("Update server")
+                SectionLabel(stringResource(R.string.sec_update_server))
                 ReoCard(Modifier.fillMaxWidth()) {
-                    Text("Where the app looks for update.json. If it can't be reached, the update bundled with the app is offered.", style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                    Text(stringResource(R.string.dev_server_body), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                     OutlinedTextField(urlText, { urlText = it }, Modifier.fillMaxWidth().padding(vertical = 8.dp), singleLine = true,
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), shape = RoundedCornerShape(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GhostButton("Reset", Modifier.weight(1f)) { urlText = com.pocketreo.app.core.ReoViewModel.DEFAULT_UPDATE_URL; vm.setUpdateUrl(urlText) }
-                        BigButton("Save", Modifier.weight(1f)) { vm.setUpdateUrl(urlText.trim()); vm.checkForUpdate(); vm.notice.value = PetEvent.Notice("Update server saved") }
+                        GhostButton(stringResource(R.string.reset), Modifier.weight(1f)) { urlText = com.pocketreo.app.core.ReoViewModel.DEFAULT_UPDATE_URL; vm.setUpdateUrl(urlText) }
+                        BigButton(stringResource(R.string.save), Modifier.weight(1f)) { vm.setUpdateUrl(urlText.trim()); vm.checkForUpdate(); vm.notice.value = PetEvent.Notice(R.string.server_saved) }
                     }
                 }
-                SectionLabel("What developer mode can't do")
-                Text("It can't lock or unlock USB flashing. The ESP32-C3 always accepts a USB flash; locking that needs Secure Boot and flash encryption, " +
-                    "which are permanent factory settings.", style = MaterialTheme.typography.bodySmall, color = c.ink3, modifier = Modifier.padding(horizontal = 6.dp))
+                SectionLabel(stringResource(R.string.sec_dev_limits))
+                Text(stringResource(R.string.dev_limits_body), style = MaterialTheme.typography.bodySmall, color = c.ink3, modifier = Modifier.padding(horizontal = 6.dp))
                 Spacer(Modifier.height(40.dp).navigationBarsPadding())
             }
         }
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, containerColor = c.card,
         icon = { Icon(Icons.Rounded.Warning, null, tint = c.peach) },
-        title = { Text("Turn on developer mode?", color = c.ink) },
-        text = { Text("Your pet will accept updates signed with a key you enrol, and allow older versions. Only do this if you build your own firmware. " +
-            "You can turn it off at any time.", color = c.ink2) },
-        confirmButton = { TextButton({ vm.setDevMode(true); confirm = false }) { Text("Turn on", color = c.pinkDeep) } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Cancel", color = c.ink2) } })
+        title = { Text(stringResource(R.string.dev_confirm_title), color = c.ink) },
+        text = { Text(stringResource(R.string.dev_confirm_body), color = c.ink2) },
+        confirmButton = { TextButton({ vm.setDevMode(true); confirm = false }) { Text(stringResource(R.string.turn_on), color = c.pinkDeep) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.cancel), color = c.ink2) } })
 }
 
 @Composable
@@ -121,7 +121,7 @@ fun LogScreen(onBack: () -> Unit) {
     LaunchedEffect(log.size) { if (log.isNotEmpty()) state.animateScrollToItem(log.size - 1) }
     Column(Modifier.fillMaxSize().background(Color(0xFF0E0B10))) {
         androidx.compose.runtime.CompositionLocalProvider(com.pocketreo.app.ui.theme.LocalReo provides com.pocketreo.app.ui.theme.DarkReo) {
-            TopBar("Protocol log", onBack)
+            TopBar(stringResource(R.string.protocol_log), onBack)
         }
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp).horizontalScroll(rememberScrollState()), state) {
             items(log) { l ->

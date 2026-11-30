@@ -18,10 +18,10 @@ import com.pocketreo.app.face.FaceAtlas
 import com.pocketreo.app.face.Oled
 
 /** OLED panel colours: the pet ships with a blue SSD1306/SSD1315; white and two-colour panels exist too. */
-enum class PanelTint(val label: String, val main: Color, val top: Color) {
-    Blue("Ice blue", Color(0xFF7FD6FF), Color(0xFF7FD6FF)),
-    White("White", Color(0xFFEFF5FF), Color(0xFFEFF5FF)),
-    Duo("Yellow + blue", Color(0xFF7FD6FF), Color(0xFFFFD45C)),
+enum class PanelTint(val label: Int, val main: Color, val top: Color) {
+    Blue(com.pocketreo.app.R.string.tint_blue, Color(0xFF7FD6FF), Color(0xFF7FD6FF)),
+    White(com.pocketreo.app.R.string.tint_white, Color(0xFFEFF5FF), Color(0xFFEFF5FF)),
+    Duo(com.pocketreo.app.R.string.tint_duo, Color(0xFF7FD6FF), Color(0xFFFFD45C)),
 }
 
 val LocalPanelTint = staticCompositionLocalOf { PanelTint.Blue }

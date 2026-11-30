@@ -1,5 +1,8 @@
 package com.pocketreo.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.pocketreo.app.R
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -21,6 +24,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,12 +37,20 @@ import com.pocketreo.app.ui.components.*
 import com.pocketreo.app.ui.theme.Reo
 import java.util.Calendar
 
+@Composable
+fun leftText(pct: Int, m: PowerMode): String {
+    val v = BatteryModel.left(pct, m)
+    return when { v.isEmpty() -> stringResource(R.string.left_under_hour); v.startsWith("h:") -> stringResource(R.string.left_hours, v.drop(2).toInt())
+        else -> stringResource(R.string.left_days, v) }
+}
+
 object BatteryModel {
     /** Typical paired-day life on a full 600 mAh cell (tools/battery_modes.py, model not measurement). */
     fun daysFull(m: PowerMode) = when (m) { PowerMode.Normal -> 2.1; PowerMode.Saver -> 3.7; PowerMode.Deep -> 11.3; PowerMode.AlwaysOn -> 0.45 }
+    /** "2.4" (days), "h:17" (hours) or "" (under an hour); [leftText] turns it into words. */
     fun left(pct: Int, m: PowerMode): String {
         val h = daysFull(m) * 24 * pct / 100.0
-        return when { h >= 48 -> "≈ ${"%.1f".format(h / 24)} days left"; h >= 1 -> "≈ ${h.toInt()} h left"; else -> "under an hour left" }
+        return when { h >= 48 -> "%.1f".format(h / 24); h >= 1 -> "h:${h.toInt()}"; else -> "" }
     }
 }
 
@@ -59,23 +73,34 @@ fun HomeScreen(nav: NavHostController, onTab: (Tab) -> Unit) {
     val shown = st?.shownFace ?: p?.settings?.face ?: 0
     val girl = p?.settings?.girl ?: false
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 18.dp)) {
+    val scroll = rememberScrollState()
+    var refreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    @OptIn(ExperimentalMaterial3Api::class)
+    PullToRefreshBox(refreshing, onRefresh = {
+        refreshing = true; sfx.play(Sound.Refresh, 0.6f)
+        scope.launch { vm.refresh().join(); kotlinx.coroutines.delay(700); refreshing = false; vm.demo?.touch() }
+    }, Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).statusBarsPadding().padding(horizontal = 18.dp)) {
         // ---- header
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(greeting() + if (profile.ownerName.isNotBlank()) ", ${profile.ownerName}" else "", style = MaterialTheme.typography.bodyMedium, color = c.ink2)
+                val g = stringResource(greeting())
+                Text(if (profile.ownerName.isNotBlank()) stringResource(R.string.greet_with_name, g, profile.ownerName) else g, style = MaterialTheme.typography.bodyMedium, color = c.ink2)
                 Text(profile.petName, style = MaterialTheme.typography.headlineLarge, color = c.ink)
             }
             LinkChip(link) { if (link.demo) demoSheet = true else if (link.phase != LinkPhase.Connected) nav.navigate(Routes.CONNECT) }
         }
 
-        // ---- the pet
-        Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+        // ---- the pet (drifts up and shrinks a little as you scroll: parallax)
+        Box(Modifier.fillMaxWidth().padding(top = 10.dp).graphicsLayer {
+            val k = (scroll.value / 900f).coerceIn(0f, 1f); translationY = scroll.value * 0.35f; scaleX = 1f - 0.12f * k; scaleY = scaleX; alpha = 1f - 0.4f * k
+        }, contentAlignment = Alignment.Center) {
             val offCharging = st != null && !st.switchOn && st.usb
             val updating = ota?.phase == OtaPhase.Sending || ota?.phase == OtaPhase.Verifying
             PetDevice(width = 270.dp, charging = st?.usb == true, label = profile.petName.uppercase().take(8),
                 onPat = { pos ->
-                    FxBus.bursts.tryEmit(Burst(pos, Fx.Hearts, 12)); sfx.both(Sound.PetPat, Haptic.Heartbeat); vm.demo?.touch()
+                    FxBus.bursts.tryEmit(Burst(pos, Fx.Hearts, 12)); sfx.pat(); vm.demo?.touch()
                 }) { o, t ->
                 when {
                     updating -> screens.updateScreen(o, ((ota?.fraction ?: 0f) * 100).toInt(), false)
@@ -84,7 +109,7 @@ fun HomeScreen(nav: NavHostController, onTab: (Tab) -> Unit) {
                 }
             }
         }
-        Text(moodLine(vm.atlas.faces.getOrNull(shown)?.name ?: "Happy", st), style = MaterialTheme.typography.bodyMedium, color = c.ink2,
+        Text(moodLine(vm.faceName(shown), st), style = MaterialTheme.typography.bodyMedium, color = c.ink2,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 14.dp))
 
         if (p == null && link.phase in listOf(LinkPhase.Connecting, LinkPhase.Pairing, LinkPhase.Syncing)) {
@@ -93,49 +118,49 @@ fun HomeScreen(nav: NavHostController, onTab: (Tab) -> Unit) {
                     CircularProgressIndicator(Modifier.size(26.dp), color = c.pinkDeep, strokeWidth = 3.dp)
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text(if (link.phase == LinkPhase.Pairing) "Pairing securely…" else "Saying hello to your pet…", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                        Text(link.detail.ifBlank { "This takes a moment" }, style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                        Text(stringResource(if (link.phase == LinkPhase.Pairing) R.string.home_pairing else R.string.home_connecting), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                        Text(stringResource(if (link.detail != 0) link.detail else R.string.home_moment), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                     }
                 }
             }
         } else if (p == null) {
             ReoCard(Modifier.fillMaxWidth()) {
-                EmptyHint("Waiting for your pet", "On your Pocket Reo open Menu → Settings → App Pair. Keep it close to your phone.")
-                BigButton("Find my pet", Modifier.fillMaxWidth(), Icons.Rounded.BluetoothSearching) { nav.navigate(Routes.CONNECT) }
+                EmptyHint(stringResource(R.string.home_waiting_title), stringResource(R.string.home_waiting_body))
+                BigButton(stringResource(R.string.btn_find_pet), Modifier.fillMaxWidth(), Icons.Rounded.BluetoothSearching) { nav.navigate(Routes.CONNECT) }
             }
         } else {
             // ---- battery + partner
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ReoCard(Modifier.weight(1f).height(190.dp), onClick = { nav.navigate(Routes.POWER) }) {
+            Row(Modifier.stagger(1).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ReoCard(Modifier.weight(1f).fillMaxHeight().heightIn(min = 190.dp), onClick = { nav.navigate(Routes.POWER) }) {
                     BatteryRing(st!!.batteryPct, st.charge == ChargeState.Charging, st.charge == ChargeState.Full, Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(10.dp))
-                    Text(if (st.usb) (if (st.charge == ChargeState.Full) "Fully charged" else "Charging…") else BatteryModel.left(st.batteryPct, st.effectiveMode),
-                        style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(st.effectiveMode.title + if (st.autoLevel > 0) " (auto)" else "", style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                    Text(if (st.usb) stringResource(if (st.charge == ChargeState.Full) R.string.fully_charged else R.string.charging_now) else leftText(st.batteryPct, st.effectiveMode),
+                        style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(if (st.autoLevel > 0) stringResource(R.string.mode_auto, stringResource(st.effectiveMode.title)) else stringResource(st.effectiveMode.title), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                 }
-                PartnerCard(Modifier.weight(1f).height(190.dp), profile, p) { onTab(Tab.Chat) }
+                PartnerCard(Modifier.weight(1f).fillMaxHeight().heightIn(min = 190.dp), profile, p) { onTab(Tab.Chat) }
             }
             Spacer(Modifier.height(12.dp))
             // ---- quick actions
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickAction(Icons.Rounded.Favorite, "Send love", c.pinkDeep, Modifier.weight(1f)) {
-                    vm.sendFace(3); FxBus.bursts.tryEmit(Burst(it, Fx.Hearts, 16))
+            Row(Modifier.stagger(2), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickAction(Icons.Rounded.Favorite, stringResource(R.string.qa_send_love), c.pinkDeep, Modifier.weight(1f)) {
+                    vm.sendFace(3); sfx.play(Sound.Love); FxBus.bursts.tryEmit(Burst(it, Fx.Hearts, 18))
                 }
-                QuickAction(Icons.Rounded.ChatBubble, "Message", c.sky, Modifier.weight(1f)) { onTab(Tab.Chat) }
-                QuickAction(Icons.Rounded.EmojiEmotions, "Faces", c.peach, Modifier.weight(1f)) { onTab(Tab.Faces) }
-                QuickAction(Icons.Rounded.Schedule, "Sync clock", c.mint, Modifier.weight(1f)) { vm.syncClock(); FxBus.bursts.tryEmit(Burst(it, Fx.Sparkles, 10)) }
+                QuickAction(Icons.Rounded.ChatBubble, stringResource(R.string.qa_message), c.sky, Modifier.weight(1f)) { onTab(Tab.Chat) }
+                QuickAction(Icons.Rounded.EmojiEmotions, stringResource(R.string.qa_faces), c.peach, Modifier.weight(1f)) { onTab(Tab.Faces) }
+                QuickAction(Icons.Rounded.Schedule, stringResource(R.string.qa_sync_clock), c.mint, Modifier.weight(1f)) { vm.syncClock(); FxBus.bursts.tryEmit(Burst(it, Fx.Sparkles, 10)) }
             }
             Spacer(Modifier.height(12.dp))
             // ---- update banner
             val offer = upd
             if (offer != null && offer.version > p.info.version) {
-                ReoCard(Modifier.fillMaxWidth(), color = c.plum, onClick = { nav.navigate(Routes.UPDATE) }) {
+                ReoCard(Modifier.fillMaxWidth().stagger(3), color = c.plum, onClick = { nav.navigate(Routes.UPDATE) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBubble(Icons.Rounded.SystemUpdate, if (c.dark) c.bg else Color.White)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Update ${offer.version} is ready", style = MaterialTheme.typography.titleMedium, color = if (c.dark) c.bg else Color.White)
-                            Text("Your pet is on ${p.info.version}. Tap to see what's new.", style = MaterialTheme.typography.bodySmall,
+                            Text(stringResource(R.string.upd_ready_title, offer.version.toString()), style = MaterialTheme.typography.titleMedium, color = if (c.dark) c.bg else Color.White)
+                            Text(stringResource(R.string.upd_ready_body, p.info.version.toString()), style = MaterialTheme.typography.bodySmall,
                                 color = (if (c.dark) c.bg else Color.White).copy(alpha = 0.8f))
                         }
                     }
@@ -143,21 +168,21 @@ fun HomeScreen(nav: NavHostController, onTab: (Tab) -> Unit) {
                 Spacer(Modifier.height(12.dp))
             }
             // ---- status details
-            ReoCard(Modifier.fillMaxWidth()) {
-                StatusLine(Icons.Rounded.ToggleOn, c.mint, "Switch", if (st!!.switchOn) "On" else "Off — touch is disabled")
-                StatusLine(Icons.Rounded.Power, c.sky, "Charger", if (st.usb) "Connected" else "Not connected")
-                StatusLine(Icons.Rounded.Memory, c.peach, "Firmware", p.info.version.toString() + if (st.devMode) " · developer mode" else "")
-                StatusLine(Icons.Rounded.Sync, c.pinkDeep, "Last synced", ago(p.syncedAt))
+            ReoCard(Modifier.fillMaxWidth().stagger(4)) {
+                StatusLine(Icons.Rounded.ToggleOn, c.mint, stringResource(R.string.st_switch), stringResource(if (st!!.switchOn) R.string.on else R.string.st_switch_off))
+                StatusLine(Icons.Rounded.Power, c.sky, stringResource(R.string.st_charger), stringResource(if (st.usb) R.string.st_connected else R.string.st_not_connected))
+                StatusLine(Icons.Rounded.Memory, c.peach, stringResource(R.string.st_software), if (st.devMode) stringResource(R.string.st_dev_mode, p.info.version.toString()) else p.info.version.toString())
+                StatusLine(Icons.Rounded.Sync, c.pinkDeep, stringResource(R.string.st_last_synced), ago(p.syncedAt))
             }
             if (link.demo) {
                 Spacer(Modifier.height(12.dp))
-                ReoCard(Modifier.fillMaxWidth(), color = c.cardHi, onClick = { demoSheet = true }) {
+                ReoCard(Modifier.fillMaxWidth().stagger(5), color = c.cardHi, onClick = { demoSheet = true }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBubble(Icons.Rounded.Science, c.pinkDeep)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("You're using the demo pet", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                            Text("Plug in its charger, flip its switch or make your pair send a message.", style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                            Text(stringResource(R.string.demo_card_title), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            Text(stringResource(R.string.demo_card_body), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                         }
                         Icon(Icons.Rounded.Tune, null, tint = c.pinkDeep)
                     }
@@ -166,36 +191,40 @@ fun HomeScreen(nav: NavHostController, onTab: (Tab) -> Unit) {
         }
         Spacer(Modifier.height(120.dp))
     }
+    }
     if (demoSheet) DemoControlsSheet { demoSheet = false }
 }
 
-private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..21 -> "Good evening"; else -> "Hello, night owl"
+private fun greeting(): Int = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> R.string.greet_morning; in 12..16 -> R.string.greet_afternoon; in 17..21 -> R.string.greet_evening; else -> R.string.greet_night
 }
 
+@Composable
 private fun moodLine(name: String, st: ExtFrame.Status?): String = when {
-    st == null -> "Tap your pet to say hi"
-    !st.switchOn && st.usb -> "Switched off · charging like a phone"
-    !st.switchOn -> "Switched off"
-    st.effectiveMode == PowerMode.Deep -> "Feeling $name · resting (Deep saver)"
-    else -> "Feeling $name · tap to pat"
+    st == null -> stringResource(R.string.mood_hello)
+    !st.switchOn && st.usb -> stringResource(R.string.mood_off_charging)
+    !st.switchOn -> stringResource(R.string.mood_off)
+    st.effectiveMode == PowerMode.Deep -> stringResource(R.string.mood_deep, name)
+    else -> stringResource(R.string.mood_tap, name)
 }
 
+@Composable
 fun ago(t: Long): String {
     val s = (System.currentTimeMillis() - t) / 1000
-    return when { s < 10 -> "Just now"; s < 60 -> "${s}s ago"; s < 3600 -> "${s / 60} min ago"; s < 86400 -> "${s / 3600} h ago"; else -> "${s / 86400} days ago" }
+    return when { s < 10 -> stringResource(R.string.just_now); s < 60 -> stringResource(R.string.ago_seconds, s.toInt()); s < 3600 -> stringResource(R.string.ago_minutes, (s / 60).toInt())
+        s < 86400 -> stringResource(R.string.ago_hours, (s / 3600).toInt()); else -> pluralStringResource(R.plurals.ago_days, (s / 86400).toInt(), (s / 86400).toInt()) }
 }
 
 @Composable
 fun LinkChip(link: LinkState, onClick: () -> Unit) {
     val c = Reo.c
     val (label, col) = when {
-        link.demo && link.phase == LinkPhase.Connected -> "Demo pet" to c.pinkDeep
-        link.phase == LinkPhase.Connected -> "Connected" to c.mint
-        link.phase == LinkPhase.Pairing -> "Pairing…" to c.peach
-        link.phase == LinkPhase.Connecting || link.phase == LinkPhase.Syncing -> "Connecting…" to c.peach
-        link.phase == LinkPhase.Error -> "Can't connect" to c.danger
-        else -> "Not connected" to c.ink3
+        link.demo && link.phase == LinkPhase.Connected -> stringResource(R.string.link_demo) to c.pinkDeep
+        link.phase == LinkPhase.Connected -> stringResource(R.string.link_connected) to c.mint
+        link.phase == LinkPhase.Pairing -> stringResource(R.string.link_pairing) to c.peach
+        link.phase == LinkPhase.Connecting || link.phase == LinkPhase.Syncing -> stringResource(R.string.link_connecting) to c.peach
+        link.phase == LinkPhase.Error -> stringResource(R.string.link_error) to c.danger
+        else -> stringResource(R.string.link_not_connected) to c.ink3
     }
     val inf = rememberInfiniteTransition(label = "dot")
     val a by inf.animateFloat(0.3f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a")
@@ -223,7 +252,7 @@ private fun PartnerCard(modifier: Modifier, profile: Profile, p: PetSnapshot, on
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(if (st.peerOnline) c.mint else c.ink3))
                     Spacer(Modifier.width(4.dp))
-                    Text(if (!st.paired) "Not paired" else if (st.peerOnline) "Nearby" else "Napping / away", style = MaterialTheme.typography.labelSmall, color = c.ink2)
+                    Text(stringResource(if (!st.paired) R.string.partner_not_paired else if (st.peerOnline) R.string.partner_nearby else R.string.partner_away), style = MaterialTheme.typography.labelSmall, color = c.ink2)
                 }
             }
         }
@@ -231,15 +260,15 @@ private fun PartnerCard(modifier: Modifier, profile: Profile, p: PetSnapshot, on
         val vm = LocalVm.current
         val chat by vm.chat.collectAsStateWithLifecycle()
         val lastIn = chat.lastOrNull { !it.sent }
-        if (lastIn != null) Text("“${if (lastIn.isFace) vm.atlas.faces.getOrNull(lastIn.face)?.name + " face" else lastIn.text}” · ${ago(lastIn.time)}",
+        if (lastIn != null) Text("“${if (lastIn.isFace) stringResource(R.string.face_word, vm.faceName(lastIn.face)) else "\u2066${lastIn.text}\u2069"}” · ${ago(lastIn.time)}",
             style = MaterialTheme.typography.bodySmall, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))
         if (st.paired) {
-            Text(p.settings.relation.label, style = MaterialTheme.typography.labelMedium, color = c.pinkDeep)
-            Text(if (days >= 0) "Together $days ${if (days == 1L) "day" else "days"}" else "Paired", style = MaterialTheme.typography.titleMedium, color = c.ink)
-            Text("Games ${st.wins} won · ${st.losses} lost", style = MaterialTheme.typography.bodySmall, color = c.ink2)
+            Text(stringResource(p.settings.relation.label), style = MaterialTheme.typography.labelMedium, color = c.pinkDeep)
+            Text(if (days >= 0) pluralStringResource(R.plurals.together_days, days.toInt(), days.toInt()) else stringResource(R.string.partner_paired), style = MaterialTheme.typography.titleMedium, color = c.ink)
+            Text(stringResource(R.string.games_line, st.wins, st.losses), style = MaterialTheme.typography.bodySmall, color = c.ink2)
         } else {
-            Text("Shake both pets close together to pair them", style = MaterialTheme.typography.bodySmall, color = c.ink2)
+            Text(stringResource(R.string.partner_pair_hint), style = MaterialTheme.typography.bodySmall, color = c.ink2)
         }
     }
 }
@@ -252,7 +281,8 @@ private fun QuickAction(icon: ImageVector, label: String, tint: Color, modifier:
         horizontalAlignment = Alignment.CenterHorizontally) {
         IconBubble(icon, tint, 40.dp)
         Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = c.ink, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = c.ink, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -265,7 +295,7 @@ private fun StatusLine(icon: ImageVector, tint: Color, k: String, v: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(k, style = MaterialTheme.typography.bodyMedium, color = c.ink2, modifier = Modifier.weight(1f))
-        Text(v, style = MaterialTheme.typography.titleSmall, color = c.ink)
+        Text(k, style = MaterialTheme.typography.bodyMedium, color = c.ink2, modifier = Modifier.weight(0.45f))
+        Text(v, style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.weight(0.55f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }

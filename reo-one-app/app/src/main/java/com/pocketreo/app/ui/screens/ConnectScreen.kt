@@ -1,5 +1,8 @@
 package com.pocketreo.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.pocketreo.app.R
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -65,22 +68,22 @@ fun ConnectScreen(onBack: () -> Unit, onConnected: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         BlobBackground()
         Column(Modifier.fillMaxSize()) {
-            TopBar("Connect your pet", onBack)
+            TopBar(stringResource(R.string.connect_title), onBack)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Radar(scanning || (chose && link.phase != LinkPhase.Connected && link.phase != LinkPhase.Error))
                 when {
-                    !vm.scanner.available -> Message("This phone has no Bluetooth LE", "Reo One needs Bluetooth LE to talk to a Pocket Reo. You can still use the demo pet.")
+                    !vm.scanner.available -> Message(stringResource(R.string.no_ble_title), stringResource(R.string.no_ble_body))
                     !granted -> {
-                        Message("Allow Bluetooth", "Reo One uses Bluetooth only to find and talk to your pet. It never uses it to find your location.")
-                        BigButton("Allow", Modifier.fillMaxWidth(), Icons.Rounded.Bluetooth) { launcher.launch(perms()) }
+                        Message(stringResource(R.string.allow_bt_title), stringResource(R.string.allow_bt_body))
+                        BigButton(stringResource(R.string.allow), Modifier.fillMaxWidth(), Icons.Rounded.Bluetooth) { launcher.launch(perms()) }
                     }
                     !vm.scanner.enabled -> {
-                        Message("Turn on Bluetooth", "Bluetooth is off on this phone.")
-                        BigButton("Open Bluetooth settings", Modifier.fillMaxWidth(), Icons.Rounded.Settings) { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                        Message(stringResource(R.string.bt_off_title), stringResource(R.string.bt_off_body))
+                        BigButton(stringResource(R.string.open_bt_settings), Modifier.fillMaxWidth(), Icons.Rounded.Settings) { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
                     }
                     chose && !link.demo -> Pairing(link.phase, link.detail)
                     else -> {
-                        Text(if (found.isEmpty()) "Looking for your pet…" else "Found ${found.size} pet${if (found.size > 1) "s" else ""}", style = MaterialTheme.typography.headlineSmall, color = c.ink)
+                        Text(if (found.isEmpty()) stringResource(R.string.looking_for_pet) else pluralStringResource(R.plurals.found_pets, found.size, found.size), style = MaterialTheme.typography.headlineSmall, color = c.ink)
                         Spacer(Modifier.height(10.dp))
                         found.forEach { p ->
                             ReoCard(Modifier.fillMaxWidth().padding(vertical = 5.dp), onClick = { chose = true; vm.connect(p) }) {
@@ -89,7 +92,7 @@ fun ConnectScreen(onBack: () -> Unit, onConnected: () -> Unit) {
                                     Spacer(Modifier.width(12.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(p.name, style = MaterialTheme.typography.titleMedium, color = c.ink)
-                                        Text("${p.device.address} · ${signal(p.rssi)}${if (p.bonded) " · paired before" else ""}", style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                                        Text("${p.device.address} · ${stringResource(signal(p.rssi))}${if (p.bonded) " · " + stringResource(R.string.paired_before) else ""}", style = MaterialTheme.typography.bodySmall, color = c.ink2)
                                     }
                                     Icon(Icons.Rounded.ChevronRight, null, tint = c.ink3)
                                 }
@@ -97,31 +100,31 @@ fun ConnectScreen(onBack: () -> Unit, onConnected: () -> Unit) {
                         }
                         Spacer(Modifier.height(10.dp))
                         ReoCard(Modifier.fillMaxWidth(), color = c.cardHi) {
-                            Text("On your Pocket Reo", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            Text(stringResource(R.string.on_your_pet_steps), style = MaterialTheme.typography.titleMedium, color = c.ink)
                             Spacer(Modifier.height(8.dp))
-                            Step(1, "Slide the switch ON and tap to wake it")
-                            Step(2, "Hold to open the Menu, then Settings → App Pair")
-                            Step(3, "A 6-digit code appears. Pick your pet here, then type the code when Android asks")
+                            Step(1, stringResource(R.string.step_1))
+                            Step(2, stringResource(R.string.step_2))
+                            Step(3, stringResource(R.string.step_3))
                             Spacer(Modifier.height(10.dp))
                             Box(Modifier.fillMaxWidth(0.75f).align(Alignment.CenterHorizontally).clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color(0xFF0D0C10)).padding(8.dp)) {
                                 var secs by remember { mutableIntStateOf(60) }
                                 LaunchedEffect(Unit) { while (true) { delay(1000); secs = if (secs <= 1) 60 else secs - 1 } }
                                 OledView(Modifier.fillMaxWidth()) { o, _ -> screens.appPair(o, "482913", secs) }
                             }
-                            Text("The window stays open 60 seconds. Your phone and pet bond securely (LE Secure Connections), so only your phone can change your pet.",
+                            Text(stringResource(R.string.pair_window_note),
                                 style = MaterialTheme.typography.bodySmall, color = c.ink3, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                GhostButton("Use the demo pet instead", Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome, c.pinkDeep) { vm.startDemo(); onConnected() }
+                GhostButton(stringResource(R.string.use_demo_instead), Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome, c.pinkDeep) { vm.startDemo(); onConnected() }
                 Spacer(Modifier.height(30.dp).navigationBarsPadding())
             }
         }
     }
 }
 
-private fun signal(rssi: Int) = when { rssi > -60 -> "very close"; rssi > -75 -> "nearby"; else -> "far away" }
+private fun signal(rssi: Int) = when { rssi > -60 -> R.string.sig_close; rssi > -75 -> R.string.sig_near; else -> R.string.sig_far }
 
 @Composable
 private fun Radar(active: Boolean) {
@@ -160,12 +163,12 @@ private fun Step(n: Int, t: String) {
 }
 
 @Composable
-private fun Pairing(phase: LinkPhase, detail: String) {
+private fun Pairing(phase: LinkPhase, detail: Int) {
     val c = Reo.c
-    val steps = listOf(LinkPhase.Connecting to "Connecting", LinkPhase.Pairing to "Pairing securely", LinkPhase.Syncing to "Reading your pet", LinkPhase.Connected to "Connected!")
+    val steps = listOf(LinkPhase.Connecting to R.string.ph_connecting, LinkPhase.Pairing to R.string.ph_pairing, LinkPhase.Syncing to R.string.ph_reading, LinkPhase.Connected to R.string.ph_connected)
     val cur = steps.indexOfFirst { it.first == phase }
-    Text(if (phase == LinkPhase.Error) "Couldn't connect" else steps.getOrNull(cur)?.second ?: "Connecting", style = MaterialTheme.typography.headlineSmall, color = if (phase == LinkPhase.Error) c.danger else c.ink)
-    if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = c.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
+    Text(stringResource(if (phase == LinkPhase.Error) R.string.couldnt_connect else steps.getOrNull(cur)?.second ?: R.string.ph_connecting), style = MaterialTheme.typography.headlineSmall, color = if (phase == LinkPhase.Error) c.danger else c.ink)
+    if (detail != 0) Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = c.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
     Spacer(Modifier.height(10.dp))
     ReoCard(Modifier.fillMaxWidth()) {
         steps.forEachIndexed { i, (_, l) ->
@@ -176,7 +179,7 @@ private fun Pairing(phase: LinkPhase, detail: String) {
                     else -> Icon(Icons.Rounded.RadioButtonUnchecked, null, tint = c.ink3)
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(l, style = MaterialTheme.typography.titleSmall, color = if (i <= cur) c.ink else c.ink3)
+                Text(stringResource(l), style = MaterialTheme.typography.titleSmall, color = if (i <= cur) c.ink else c.ink3)
             }
         }
     }

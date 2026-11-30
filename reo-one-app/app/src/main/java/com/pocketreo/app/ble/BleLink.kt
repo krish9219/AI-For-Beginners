@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import com.pocketreo.app.R
 import com.pocketreo.app.core.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -47,7 +48,7 @@ class BleLink(private val ctx: Context, private val scope: CoroutineScope, priva
         _log.value = (_log.value + "$t $s").takeLast(300)
     }
     private fun hex(b: ByteArray, max: Int = 12) = b.take(max).joinToString(" ") { "%02x".format(it) } + if (b.size > max) " …(${b.size})" else ""
-    private fun phase(p: LinkPhase, d: String = "") { _link.value = _link.value.copy(phase = p, detail = d) }
+    private fun phase(p: LinkPhase, d: Int = 0) { _link.value = _link.value.copy(phase = p, detail = d) }
 
     private val bondReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -55,7 +56,7 @@ class BleLink(private val ctx: Context, private val scope: CoroutineScope, priva
                 else @Suppress("DEPRECATION") i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
             if (d?.address != device.address) return
             when (i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)) {
-                BluetoothDevice.BOND_BONDING -> { log("bonding: enter the 6-digit code shown on your pet"); phase(LinkPhase.Pairing, "Enter the code shown on your pet") }
+                BluetoothDevice.BOND_BONDING -> { log("bonding: enter the 6-digit code shown on your pet"); phase(LinkPhase.Pairing, R.string.d_enter_code) }
                 BluetoothDevice.BOND_BONDED -> log("bonded")
                 BluetoothDevice.BOND_NONE -> log("bond removed / failed")
             }
@@ -71,8 +72,7 @@ class BleLink(private val ctx: Context, private val scope: CoroutineScope, priva
                 pollJob?.cancel()
                 val ota = _ota.value
                 if (ota != null && ota.phase == OtaPhase.Sending) otaEvents.trySend(Ota.Event(Ota.EVT_FINAL, Ota.Err.Aborted, 0))
-                phase(if (ota?.phase == OtaPhase.Restarting) LinkPhase.Disconnected else LinkPhase.Disconnected,
-                    if (ota?.phase == OtaPhase.Restarting) "Pet restarting into the new firmware" else "Open App Pair on your pet to reconnect")
+                phase(LinkPhase.Disconnected, if (ota?.phase == OtaPhase.Restarting) R.string.d_restarting else R.string.d_reconnect)
                 g.close(); gatt = null
             }
         }
@@ -144,17 +144,25 @@ class BleLink(private val ctx: Context, private val scope: CoroutineScope, priva
     private fun UUID.short() = toString().substring(4, 8)
 
     private suspend fun setup(g: BluetoothGatt) {
-        phase(LinkPhase.Syncing, "Setting up")
+        phase(LinkPhase.Syncing, R.string.d_setting_up)
         op.withLock { await(5000) { g.requestMtu(247) } }
         op.withLock { await(15_000) { g.discoverServices() } }
-        if (g.getService(ReoUuids.SETTINGS_SERVICE) == null) { phase(LinkPhase.Error, "This isn't a Pocket Reo"); return }
+        if (g.getService(ReoUuids.SETTINGS_SERVICE) == null) { phase(LinkPhase.Error, R.string.d_not_reo); return }
         if (g.getService(ReoUuids.SETTINGS_SERVICE)?.getCharacteristic(ReoUuids.SETTINGS_EXT) == null)
             log("pet firmware has no 1202/1203: update it to 3.2 for status and messages")
-        phase(LinkPhase.Pairing, "Enter the code shown on your pet")
-        // The first encrypted read triggers bonding (system passkey dialog).
-        val first = read(ReoUuids.SETTINGS_VALUE, 60_000)
+        phase(LinkPhase.Pairing, R.string.d_enter_code)
+        // The first encrypted read triggers bonding (system passkey dialog). Some phones fail that read while the dialog
+        // is up, so wait for the bond and try again (up to 3 attempts).
+        var first: ByteArray? = null
+        for (attempt in 1..3) {
+            first = read(ReoUuids.SETTINGS_VALUE, 60_000)
+            if (first != null && !first.all { it.toInt() == 0 }) break
+            log("first read failed (attempt $attempt); waiting for the bond")
+            withTimeoutOrNull(45_000) { while (device.bondState != BluetoothDevice.BOND_BONDED) delay(300) }
+            delay(600)
+        }
         if (first == null || first.all { it.toInt() == 0 }) {
-            phase(LinkPhase.Error, "Pairing didn't finish. On the pet open Settings → App Pair, then try again")
+            phase(LinkPhase.Error, R.string.d_pair_failed)
             return
         }
         enableNotify(ReoUuids.SETTINGS_MSG); enableNotify(ReoUuids.OTA_CTRL)

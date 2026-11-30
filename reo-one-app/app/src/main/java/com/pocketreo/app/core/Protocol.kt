@@ -1,5 +1,6 @@
 package com.pocketreo.app.core
 
+import com.pocketreo.app.R
 import java.util.UUID
 
 /**
@@ -42,11 +43,11 @@ data class FwVersion(val raw: Long) : Comparable<FwVersion> {
     }
 }
 
-enum class Relation(val label: String, val blurb: String) {
-    Friends("Friends", "High-fives when you meet"),
-    Siblings("Siblings", "Playful teasing, endless love"),
-    Couple("Couple", "Hearts every time you're near"),
-    Rivals("Rivals", "Every game counts. Every win matters");
+enum class Relation(val label: Int, val blurb: Int) {
+    Friends(R.string.rel_friends, R.string.rel_friends_blurb),
+    Siblings(R.string.rel_siblings, R.string.rel_siblings_blurb),
+    Couple(R.string.rel_couple, R.string.rel_couple_blurb),
+    Rivals(R.string.rel_rivals, R.string.rel_rivals_blurb);
 }
 
 /** The original 12-byte settings frame (APP_VERSION 0x12). */
@@ -90,11 +91,8 @@ object SettingsFrame {
     }
 }
 
-enum class PowerMode(val title: String, val blurb: String) {
-    Normal("Normal", "All features. ~2 days"),
-    Saver("Battery saver", "Fewer extras. ~3-4 days"),
-    Deep("Deep saver", "Essentials only. ~10 days"),
-    AlwaysOn("Always on", "Developer. Never sleeps");
+enum class PowerMode(val title: Int) {
+    Normal(R.string.pm_normal), Saver(R.string.pm_saver), Deep(R.string.pm_deep), AlwaysOn(R.string.pm_always);
 }
 
 enum class ChargeState { NotCharging, Charging, Full }
@@ -194,11 +192,11 @@ object MsgFrame {
     fun parseEvent(b: ByteArray): Event? = if (b.size == 4) Event(b.u8(0), b.u8(1), b.u8(2), b.u8(3)) else null
 
     fun sendErrorText(e: Int) = when (e) {
-        0 -> "Sent to your pet"
-        1 -> "Your pet isn't paired with a partner yet"
-        2 -> "Your pet's radio is unavailable"
-        3 -> "Your pet is still sending the last message"
-        else -> "That message can't be sent"
+        0 -> R.string.send_ok
+        1 -> R.string.send_err_unpaired
+        2 -> R.string.send_err_radio
+        3 -> R.string.send_err_busy
+        else -> R.string.send_err_bad
     }
 
     val presets = listOf(
@@ -215,31 +213,31 @@ object Ota {
     const val EVT_BEGIN = 0x81; const val EVT_PROGRESS = 0x82; const val EVT_FINAL = 0x83; const val EVT_OUT_OF_ORDER = 0x84
     const val CMD_BEGIN = 0x01; const val CMD_END = 0x02; const val CMD_ABORT = 0x03
 
-    enum class Err(val text: String, val help: String) {
-        Ok("ok", "Done"),
-        BadFrame("bad frame", "The update package is damaged. Download it again."),
-        BadMagic("bad magic", "This isn't a Pocket Reo update file."),
-        WrongHardware("wrong hardware", "This update is for a different Pocket Reo model."),
-        BadSignature("bad signature", "The update isn't signed by Pocket Reo. It was refused for your safety."),
-        KeyNotAllowed("key not allowed", "Developer-signed updates need developer mode and an enrolled key."),
-        Downgrade("downgrade refused", "Your pet already has this version or newer."),
-        TooOldToUpdate("update an older step first", "Install the previous update first, then this one."),
-        TooBig("image too big", "This update doesn't fit in your pet's memory."),
-        LowBattery("battery below 50%", "Charge your pet to at least 50% and try again."),
-        NotCharging("connect the charger", "Plug your pet into a charger. Updates only run while charging."),
-        SwitchOff("switch is OFF", "Slide your pet's switch to ON."),
-        NotIdle("pet is busy", "Finish the game or message on your pet first."),
-        NotAuthorized("not authorised", "Pair this phone again from Settings → App Pair on the pet."),
-        NoSpace("no space", "Your pet couldn't prepare space for the update."),
-        OutOfOrder("out of order", "Resuming from where the pet left off."),
-        WriteFailed("flash write failed", "Your pet couldn't save the update. Try again."),
-        HashMismatch("hash mismatch", "The update arrived damaged and was discarded. Your pet is unchanged."),
-        InstallFailed("install failed", "The update couldn't be installed. Your pet is unchanged."),
-        Timeout("timed out", "The connection stalled. Keep the phone close and try again."),
-        Aborted("aborted", "Update cancelled. Your pet is unchanged."),
-        ChargerRemoved("charger removed", "The charger was unplugged, so the update stopped safely."),
-        SizeMismatch("size mismatch", "The update size didn't match. Your pet is unchanged."),
-        NotStarted("not started", "The update didn't start.");
+    enum class Err(val text: String, val help: Int) {
+        Ok("ok", R.string.err_aborted),
+        BadFrame("bad frame", R.string.err_bad_frame),
+        BadMagic("bad magic", R.string.err_bad_magic),
+        WrongHardware("wrong hardware", R.string.err_wrong_hw),
+        BadSignature("bad signature", R.string.err_bad_sig),
+        KeyNotAllowed("key not allowed", R.string.err_key),
+        Downgrade("downgrade refused", R.string.err_downgrade),
+        TooOldToUpdate("update an older step first", R.string.err_too_old),
+        TooBig("image too big", R.string.err_too_big),
+        LowBattery("battery below 50%", R.string.err_low_battery),
+        NotCharging("connect the charger", R.string.err_not_charging),
+        SwitchOff("switch is OFF", R.string.err_switch_off),
+        NotIdle("pet is busy", R.string.err_busy),
+        NotAuthorized("not authorised", R.string.err_not_auth),
+        NoSpace("no space", R.string.err_no_space),
+        OutOfOrder("out of order", R.string.err_out_of_order),
+        WriteFailed("flash write failed", R.string.err_write),
+        HashMismatch("hash mismatch", R.string.err_hash),
+        InstallFailed("install failed", R.string.err_install),
+        Timeout("timed out", R.string.err_timeout),
+        Aborted("aborted", R.string.err_aborted),
+        ChargerRemoved("charger removed", R.string.err_charger_removed),
+        SizeMismatch("size mismatch", R.string.err_size),
+        NotStarted("not started", R.string.err_not_started);
         companion object { fun of(i: Int) = entries.getOrElse(i) { BadFrame } }
     }
 

@@ -28,7 +28,8 @@ class PetScreens(private val atlas: FaceAtlas, fonts: Map<String, PixelFont>) {
 
     /** UiMsg::view: what the pet shows when a text arrives. */
     fun messageView(o: Oled, text: String, clock: String, from: String = "Reo") {
-        f5.draw(o, 1, 8, ("$from says:").padEnd(18) + clock)
+        val who = from.takeIf { n -> n.isNotBlank() && n.all { it.code in 32..126 } }?.take(8) ?: "Reo"   // the pet has English letters only
+        f5.draw(o, 1, 8, ("$who says:").padEnd(18) + clock)
         wrapped(o, text, 1, 28, 21, 12, 3)
         f5.draw(o, 1, 62, "Knock: reply  Hold: close")
     }

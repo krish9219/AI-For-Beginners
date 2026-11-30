@@ -1,5 +1,8 @@
 package com.pocketreo.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.pocketreo.app.R
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -41,7 +44,7 @@ fun FacesScreen() {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val current = pet?.settings?.face ?: 0
     val girl = pet?.settings?.girl ?: false
-    var group by remember { mutableStateOf("All") }
+    var group by remember { mutableIntStateOf(R.string.grp_all) }
     var open by remember { mutableStateOf<Int?>(null) }
     var heroPos by remember { mutableStateOf(Offset.Zero) }
 
@@ -49,8 +52,8 @@ fun FacesScreen() {
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(span = { GridItemSpan(3) }) {
             Column {
-                Text("Faces", style = MaterialTheme.typography.headlineLarge, color = c.ink, modifier = Modifier.padding(top = 8.dp))
-                Text("36 moods, drawn for a 128 × 64 screen. Pick one and your pet wears it.", style = MaterialTheme.typography.bodyMedium, color = c.ink2)
+                Text(stringResource(R.string.faces_title), style = MaterialTheme.typography.headlineLarge, color = c.ink, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(R.string.faces_sub), style = MaterialTheme.typography.bodyMedium, color = c.ink2)
                 Spacer(Modifier.height(14.dp))
                 // hero: what your pet wears now
                 ReoCard(Modifier.fillMaxWidth().onPos { heroPos = it }) {
@@ -62,11 +65,11 @@ fun FacesScreen() {
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Wearing now", style = MaterialTheme.typography.labelMedium, color = c.ink3)
-                            Text(vm.atlas.faces.getOrNull(current)?.name ?: "", style = MaterialTheme.typography.titleLarge, color = c.ink)
+                            Text(stringResource(R.string.wearing_now), style = MaterialTheme.typography.labelMedium, color = c.ink3)
+                            Text(vm.faceName(current), style = MaterialTheme.typography.titleLarge, color = c.ink)
                             Spacer(Modifier.height(10.dp))
                             Row(Modifier.clip(CircleShape).background(c.ink.copy(alpha = 0.06f)).padding(3.dp)) {
-                                listOf(false to "Boy", true to "Girl").forEach { (g, l) ->
+                                listOf(false to stringResource(R.string.boy), true to stringResource(R.string.girl)).forEach { (g, l) ->
                                     val sel = g == girl
                                     Text(l, style = MaterialTheme.typography.labelLarge, color = if (sel) Color.White else c.ink2,
                                         modifier = Modifier.clip(CircleShape).background(if (sel) c.pinkDeep else Color.Transparent)
@@ -80,7 +83,7 @@ fun FacesScreen() {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(faceGroups.keys.toList()) { g ->
                         val sel = g == group
-                        Text(g, style = MaterialTheme.typography.labelLarge, color = if (sel) Color.White else c.ink,
+                        Text(stringResource(g), style = MaterialTheme.typography.labelLarge, color = if (sel) Color.White else c.ink,
                             modifier = Modifier.clip(CircleShape).background(if (sel) c.plum else c.card).pressable { group = g }.padding(horizontal = 16.dp, vertical = 9.dp))
                     }
                 }
@@ -96,22 +99,24 @@ fun FacesScreen() {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0D0C10)).padding(4.dp)) {
                     PetFace(vm.atlas, i, girl, Modifier.fillMaxWidth(), extras = false, glow = false, fps = 12)
                 }
-                Text(f.name, style = MaterialTheme.typography.labelMedium, color = if (sel) c.pinkDeep else c.ink, modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+                Text(vm.faceName(i), style = MaterialTheme.typography.labelMedium, color = if (sel) c.pinkDeep else c.ink, modifier = Modifier.padding(top = 6.dp), maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
     }
 
     open?.let { i ->
-        ModalBottomSheet(onDismissRequest = { open = null }, containerColor = c.bg, dragHandle = { BottomSheetDefaults.DragHandle(color = c.ink3) }) {
+        LaunchedEffect(i) { sfx.play(Sound.SheetOpen, 0.5f) }
+        ModalBottomSheet(onDismissRequest = { sfx.play(Sound.SheetClose, 0.5f); open = null }, containerColor = c.bg, dragHandle = { BottomSheetDefaults.DragHandle(color = c.ink3) }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                 PetDevice(width = 250.dp, label = profile.petName.uppercase().take(8)) { o, t -> vm.atlas.compose(o, i, girl, vm.atlas.poseAt(i, t, 0)) }
-                Text(vm.atlas.faces[i].name, style = MaterialTheme.typography.headlineMedium, color = c.ink)
+                Text(vm.faceName(i), style = MaterialTheme.typography.headlineMedium, color = c.ink)
                 Spacer(Modifier.height(16.dp))
-                BigButton("Wear this face", Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome, sound = Sound.Sparkle) {
+                BigButton(stringResource(R.string.wear_face), Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome, sound = Sound.Sparkle) {
                     vm.setFace(i); sfx.buzz(Haptic.Success); FxBus.bursts.tryEmit(Burst(heroPos, Fx.Sparkles, 22)); open = null
                 }
                 Spacer(Modifier.height(10.dp))
-                GhostButton("Send to ${profile.partnerName}", Modifier.fillMaxWidth(), Icons.Rounded.Send, c.pinkDeep) {
+                GhostButton(stringResource(R.string.send_to, profile.partnerName), Modifier.fillMaxWidth(), Icons.AutoMirrored.Rounded.Send, c.pinkDeep) {
                     vm.sendFace(i); open = null
                 }
                 Spacer(Modifier.height(20.dp))

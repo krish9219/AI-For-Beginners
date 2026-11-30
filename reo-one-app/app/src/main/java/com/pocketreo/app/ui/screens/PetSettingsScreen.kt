@@ -1,5 +1,9 @@
 package com.pocketreo.app.ui.screens
 
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import com.pocketreo.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -34,6 +38,7 @@ fun PetSettingsScreen(nav: NavHostController) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val link by vm.linkState.collectAsStateWithLifecycle()
     val appSound by vm.appSound.collectAsStateWithLifecycle()
+    val tapSounds by vm.tapSounds.collectAsStateWithLifecycle()
     val appHaptics by vm.appHaptics.collectAsStateWithLifecycle()
     val dark by vm.darkMode.collectAsStateWithLifecycle()
     val tint by vm.panelTint.collectAsStateWithLifecycle()
@@ -43,12 +48,12 @@ fun PetSettingsScreen(nav: NavHostController) {
     var relSheet by remember { mutableStateOf(false) }
     var editNames by remember { mutableStateOf(false) }
     var forget by remember { mutableStateOf(false) }
+    val lang = com.pocketreo.app.core.Lang.current()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 18.dp)) {
-        Text("My Reo", style = MaterialTheme.typography.headlineLarge, color = c.ink, modifier = Modifier.padding(top = 8.dp))
-        // profile card
+        Text(stringResource(R.string.tab_my_reo), style = MaterialTheme.typography.headlineLarge, color = c.ink, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(10.dp))
-        ReoCard(Modifier.fillMaxWidth(), onClick = { editNames = true }) {
+        ReoCard(Modifier.fillMaxWidth().stagger(0), onClick = { editNames = true }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF0D0C10)).padding(6.dp), contentAlignment = Alignment.Center) {
                     PetFace(vm.atlas, st?.shownFace ?: 0, s?.girl ?: false, Modifier.fillMaxWidth(), glow = false, fps = 15)
@@ -56,79 +61,110 @@ fun PetSettingsScreen(nav: NavHostController) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(profile.petName, style = MaterialTheme.typography.titleLarge, color = c.ink)
-                    Text(if (link.demo) "Demo pet · ${pet?.info?.version ?: ""}" else "${link.deviceName} · ${link.address}", style = MaterialTheme.typography.bodySmall, color = c.ink2)
-                    Text("Paired with ${profile.partnerName}", style = MaterialTheme.typography.bodySmall, color = c.pinkDeep)
+                    Text(if (link.demo) stringResource(R.string.demo_pet_version, pet?.info?.version?.toString() ?: "") else "${link.deviceName} · ${link.address}",
+                        style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                    Text(stringResource(R.string.paired_with, profile.partnerName), style = MaterialTheme.typography.bodySmall, color = c.pinkDeep)
                 }
-                Icon(Icons.Rounded.Edit, "Edit names", tint = c.ink3)
+                Icon(Icons.Rounded.Edit, stringResource(R.string.edit_names_cd), tint = c.ink3)
             }
         }
-        if (!ok) Text("Settings change on the pet while it's connected. Open App Pair on your pet to connect.", style = MaterialTheme.typography.bodySmall,
-            color = c.peach, modifier = Modifier.padding(8.dp))
+        if (!ok) Text(stringResource(R.string.settings_offline_hint), style = MaterialTheme.typography.bodySmall, color = c.peach, modifier = Modifier.padding(8.dp))
 
-        SectionLabel("Personality")
-        ReoCard(Modifier.fillMaxWidth(), pad = 8.dp) {
-            SettingRow(Icons.Rounded.Face, c.pinkDeep, "Style", if (s?.girl == true) "Girl · with a bow" else "Boy · bow tie and tuft",
-                trailing = { Segmented(listOf("Boy", "Girl"), if (s?.girl == true) 1 else 0, ok) { vm.setGirl(it == 1) } })
-            SettingRow(Icons.Rounded.Favorite, c.peach, "Relationship", s?.let { "${it.relation.label} · ${it.relation.blurb}" } ?: "—", onClick = if (ok) ({ relSheet = true }) else null)
+        SectionLabel(stringResource(R.string.pet_colour))
+        val petColor by vm.petColor.collectAsStateWithLifecycle()
+        val matchPhone by vm.matchPhone.collectAsStateWithLifecycle()
+        ReoCard(Modifier.fillMaxWidth().stagger(1)) {
+            Text(stringResource(R.string.pet_colour_sub), style = MaterialTheme.typography.bodySmall, color = c.ink2)
+            Spacer(Modifier.height(10.dp))
+            PetColorSwatches(petColor, !matchPhone) { vm.setPetColor(it); if (matchPhone) vm.setMatchPhone(false) }
+            Text(stringResource(petColor.label), style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.padding(top = 8.dp))
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                Spacer(Modifier.height(4.dp))
+                ToggleRow(Icons.Rounded.Wallpaper, c.sky, stringResource(R.string.match_phone), stringResource(R.string.match_phone_sub), matchPhone) { vm.setMatchPhone(it) }
+            }
         }
 
-        SectionLabel("Alerts and feel")
-        ReoCard(Modifier.fillMaxWidth(), pad = 8.dp) {
-            ToggleRow(Icons.Rounded.Vibration, c.sky, "Vibration", "Buzz on messages and taps", s?.vibration ?: false, ok) { vm.setVibration(it) }
-            ToggleRow(Icons.Rounded.VolumeUp, c.mint, "Pet sounds", "Chimes, chirps and game tunes", st?.sound ?: false, ok) { vm.setPetSound(it) }
-            ToggleRow(Icons.Rounded.NotificationsActive, c.pinkDeep, "Message alerts", "Off = messages arrive silently", st?.let { !it.msgQuiet } ?: false, ok) { vm.setMsgQuiet(!it) }
-            ToggleRow(Icons.Rounded.BackHand, c.peach, "Wake when picked up", "Lift your pet to see its face", st?.let { !it.motionWakeOff } ?: false, ok) { vm.setMotionWake(it) }
+        SectionLabel(stringResource(R.string.sec_personality))
+        ReoCard(Modifier.fillMaxWidth().stagger(1), pad = 8.dp) {
+            SegmentRow(Icons.Rounded.Face, c.pinkDeep, stringResource(R.string.style), stringResource(if (s?.girl == true) R.string.style_girl else R.string.style_boy),
+                listOf(stringResource(R.string.boy), stringResource(R.string.girl)), if (s?.girl == true) 1 else 0, ok) { vm.setGirl(it == 1) }
+            SettingRow(Icons.Rounded.Favorite, c.peach, stringResource(R.string.relationship),
+                s?.let { stringResource(R.string.two_parts, stringResource(it.relation.label), stringResource(it.relation.blurb)) } ?: "—",
+                onClick = if (ok) ({ relSheet = true }) else null)
         }
 
-        SectionLabel("Screen")
-        ReoCard(Modifier.fillMaxWidth()) {
+        SectionLabel(stringResource(R.string.sec_alerts))
+        ReoCard(Modifier.fillMaxWidth().stagger(2), pad = 8.dp) {
+            ToggleRow(Icons.Rounded.Vibration, c.sky, stringResource(R.string.vibration), stringResource(R.string.vibration_sub), s?.vibration ?: false, ok) { vm.setVibration(it) }
+            ToggleRow(Icons.AutoMirrored.Rounded.VolumeUp, c.mint, stringResource(R.string.pet_sounds), stringResource(R.string.pet_sounds_sub), st?.sound ?: false, ok) { vm.setPetSound(it) }
+            ToggleRow(Icons.Rounded.NotificationsActive, c.pinkDeep, stringResource(R.string.msg_alerts), stringResource(R.string.msg_alerts_sub), st?.let { !it.msgQuiet } ?: false, ok) { vm.setMsgQuiet(!it) }
+            ToggleRow(Icons.Rounded.BackHand, c.peach, stringResource(R.string.wake_pickup), stringResource(R.string.wake_pickup_sub), st?.let { !it.motionWakeOff } ?: false, ok) { vm.setMotionWake(it) }
+        }
+
+        SectionLabel(stringResource(R.string.sec_screen))
+        ReoCard(Modifier.fillMaxWidth().stagger(3)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconBubble(Icons.Rounded.LightMode, c.gold)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Brightness", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                    Text(if (st != null && st.effectiveMode != PowerMode.Normal) "Capped by ${st.effectiveMode.title}" else "5 levels, as on the pet", style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                    Text(stringResource(R.string.brightness), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                    Text(if (st != null && st.effectiveMode != PowerMode.Normal) stringResource(R.string.brightness_capped, stringResource(st.effectiveMode.title))
+                        else stringResource(R.string.brightness_sub), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                 }
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (0..4).forEach { l ->
                     val sel = (s?.brightness ?: 2) >= l
-                    Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(12.dp)).background(if (sel) c.gold.copy(alpha = 0.25f + l * 0.17f) else c.ink.copy(alpha = 0.06f))
-                        .pressable(enabled = ok) { vm.setBrightness(l) })
+                    val h by animateDpAsState(if (sel) 36.dp else 28.dp, spring(0.5f, 400f), label = "bh")
+                    Box(Modifier.weight(1f).height(36.dp), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(12.dp))
+                            .background(if (sel) c.gold.copy(alpha = 0.25f + l * 0.17f) else c.ink.copy(alpha = 0.06f))
+                            .pressable(enabled = ok, sound = Sound.Tick) { vm.setBrightness(l) })
+                    }
                 }
             }
         }
 
-        SectionLabel("Power and updates")
-        ReoCard(Modifier.fillMaxWidth(), pad = 8.dp) {
-            SettingRow(Icons.Rounded.BatteryChargingFull, c.mint, "Power mode", st?.let { it.effectiveMode.title + if (it.autoLevel > 0) " (auto saver)" else "" } ?: "—", onClick = { nav.navigate(Routes.POWER) })
-            SettingRow(Icons.Rounded.SystemUpdate, c.sky, "Software update",
-                pet?.let { p -> upd?.let { if (it.version > p.info.version) "Update ${it.version} available" else "Up to date · ${p.info.version}" } ?: p.info.version.toString() } ?: "—",
+        SectionLabel(stringResource(R.string.sec_power_updates))
+        ReoCard(Modifier.fillMaxWidth().stagger(4), pad = 8.dp) {
+            SettingRow(Icons.Rounded.BatteryChargingFull, c.mint, stringResource(R.string.power_mode),
+                st?.let { if (it.autoLevel > 0) stringResource(R.string.power_mode_auto, stringResource(it.effectiveMode.title)) else stringResource(it.effectiveMode.title) } ?: "—",
+                onClick = { nav.navigate(Routes.POWER) })
+            val newer = upd != null && pet != null && upd!!.version > pet!!.info.version
+            SettingRow(Icons.Rounded.SystemUpdate, c.sky, stringResource(R.string.sw_update),
+                pet?.let { p -> if (newer) stringResource(R.string.upd_available, upd!!.version.toString()) else stringResource(R.string.up_to_date_ver, p.info.version.toString()) } ?: "—",
                 onClick = { nav.navigate(Routes.UPDATE) },
-                trailing = if (upd != null && pet != null && upd!!.version > pet!!.info.version) ({ Chip("New", c.danger, filled = true) }) else ({ Icon(Icons.Rounded.KeyboardArrowRight, null, tint = c.ink3) }))
-            SettingRow(Icons.Rounded.Schedule, c.peach, "Set the clock", "Uses your phone's time (done each time you connect)", onClick = if (ok) ({ vm.syncClock() }) else null)
+                trailing = if (newer) ({ Chip(stringResource(R.string.chip_new), c.danger, filled = true) }) else ({ Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.ink3) }))
+            SettingRow(Icons.Rounded.Schedule, c.peach, stringResource(R.string.set_clock), stringResource(R.string.set_clock_sub), onClick = if (ok) ({ vm.syncClock() }) else null)
         }
 
-        SectionLabel("App")
-        ReoCard(Modifier.fillMaxWidth(), pad = 8.dp) {
-            ToggleRow(Icons.Rounded.MusicNote, c.pinkDeep, "App sounds", "Taps, chimes and celebrations", appSound) { vm.setAppSound(it) }
-            ToggleRow(Icons.Rounded.TouchApp, c.sky, "Haptics", "Little buzzes as you use the app", appHaptics) { vm.setAppHaptics(it) }
-            SettingRow(Icons.Rounded.DarkMode, c.plum, "Theme", listOf("System", "Light", "Dark")[dark],
-                trailing = { Segmented(listOf("Auto", "Light", "Dark"), dark, true) { vm.setDark(it) } })
-            SettingRow(Icons.Rounded.Palette, c.sky, "Screen colour in the app", "Match your pet's OLED panel", trailing = null)
-            Row(Modifier.fillMaxWidth().padding(start = 62.dp, end = 6.dp, bottom = 8.dp)) {
-                Segmented(PanelTint.entries.map { it.label }, tint.ordinal, true) { vm.setTint(PanelTint.entries[it]) }
-            }
+        SectionLabel(stringResource(R.string.nfc_title))
+        ReoCard(Modifier.fillMaxWidth().stagger(5), pad = 8.dp) {
+            SettingRow(Icons.Rounded.Nfc, c.pinkDeep, stringResource(R.string.nfc_title), stringResource(R.string.nfc_sub), onClick = { nav.navigate(Routes.NFC) })
         }
 
-        SectionLabel("More")
-        ReoCard(Modifier.fillMaxWidth(), pad = 8.dp) {
-            SettingRow(Icons.Rounded.Info, c.sky, "About this pet", "Model, firmware, chip, battery, pairing", onClick = { nav.navigate(Routes.ABOUT) })
-            SettingRow(Icons.AutoMirrored.Rounded.HelpOutline, c.mint, "Help and care", "Pairing, charging, battery safety, FAQ", onClick = { nav.navigate(Routes.HELP) })
-            SettingRow(Icons.Rounded.Code, c.plum, "Developer", "Developer mode, your own builds, protocol log", onClick = { nav.navigate(Routes.DEV) })
-            SettingRow(Icons.Rounded.BluetoothSearching, c.pinkDeep, if (link.demo) "Connect my real Pocket Reo" else "Connect another pet", null, onClick = { nav.navigate(Routes.CONNECT) })
-            if (!link.demo) SettingRow(Icons.Rounded.LinkOff, c.danger, "Forget this pet", "Removes it from the app", onClick = { forget = true })
+        SectionLabel(stringResource(R.string.sec_app))
+        ReoCard(Modifier.fillMaxWidth().stagger(6), pad = 8.dp) {
+            SettingRow(Icons.Rounded.Translate, c.sky, stringResource(R.string.language), (lang ?: com.pocketreo.app.core.Lang.entries.firstOrNull {
+                it.tag == androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language })?.native ?: stringResource(R.string.language_system),
+                onClick = { nav.navigate(Routes.LANG) })
+            ToggleRow(Icons.Rounded.MusicNote, c.pinkDeep, stringResource(R.string.app_sounds), stringResource(R.string.app_sounds_sub), appSound) { vm.setAppSound(it) }
+            ToggleRow(Icons.Rounded.TouchApp, c.peach, stringResource(R.string.tap_sounds), stringResource(R.string.tap_sounds_sub), tapSounds, appSound) { vm.setTapSounds(it) }
+            ToggleRow(Icons.Rounded.Vibration, c.sky, stringResource(R.string.haptics), stringResource(R.string.haptics_sub), appHaptics) { vm.setAppHaptics(it) }
+            SegmentRow(Icons.Rounded.DarkMode, c.plum, stringResource(R.string.theme), null,
+                listOf(stringResource(R.string.theme_auto), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)), dark, true) { vm.setDark(it) }
+            SegmentRow(Icons.Rounded.Palette, c.sky, stringResource(R.string.screen_colour), stringResource(R.string.screen_colour_sub),
+                PanelTint.entries.map { stringResource(it.label) }, tint.ordinal, true) { vm.setTint(PanelTint.entries[it]) }
+        }
+
+        SectionLabel(stringResource(R.string.sec_more))
+        ReoCard(Modifier.fillMaxWidth().stagger(7), pad = 8.dp) {
+            SettingRow(Icons.Rounded.Info, c.sky, stringResource(R.string.about_pet), stringResource(R.string.about_pet_sub), onClick = { nav.navigate(Routes.ABOUT) })
+            SettingRow(Icons.AutoMirrored.Rounded.HelpOutline, c.mint, stringResource(R.string.help), stringResource(R.string.help_sub), onClick = { nav.navigate(Routes.HELP) })
+            SettingRow(Icons.Rounded.Code, c.plum, stringResource(R.string.developer), stringResource(R.string.developer_sub), onClick = { nav.navigate(Routes.DEV) })
+            SettingRow(Icons.Rounded.BluetoothSearching, c.pinkDeep, stringResource(if (link.demo) R.string.connect_real else R.string.connect_another), null, onClick = { nav.navigate(Routes.CONNECT) })
+            if (!link.demo) SettingRow(Icons.Rounded.LinkOff, c.danger, stringResource(R.string.forget_pet), stringResource(R.string.forget_pet_sub), onClick = { forget = true })
         }
         Spacer(Modifier.height(120.dp))
     }
@@ -136,10 +172,18 @@ fun PetSettingsScreen(nav: NavHostController) {
     if (relSheet) RelationshipDialog(s?.relation ?: Relation.Friends, onDismiss = { relSheet = false }) { vm.setRelation(it); relSheet = false }
     if (editNames) NamesDialog(profile, onDismiss = { editNames = false }) { vm.setProfile(it); editNames = false }
     if (forget) AlertDialog(onDismissRequest = { forget = false }, containerColor = c.card,
-        title = { Text("Forget this pet?", color = c.ink) },
-        text = { Text("The app stops connecting to it. To also remove the pairing from your phone, open Android Bluetooth settings and tap Forget.", color = c.ink2) },
-        confirmButton = { TextButton({ vm.forgetPet(); forget = false }) { Text("Forget", color = c.danger) } },
-        dismissButton = { TextButton({ forget = false }) { Text("Cancel", color = c.ink2) } })
+        title = { Text(stringResource(R.string.forget_title), color = c.ink) },
+        text = { Text(stringResource(R.string.forget_body), color = c.ink2) },
+        confirmButton = { TextButton({ vm.forgetPet(); forget = false }) { Text(stringResource(R.string.forget), color = c.danger) } },
+        dismissButton = { TextButton({ forget = false }) { Text(stringResource(R.string.cancel), color = c.ink2) } })
+}
+
+/** A setting with a segmented choice below its title (room for longer words in every language). */
+@Composable
+fun SegmentRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, title: String, sub: String?, options: List<String>, selected: Int,
+               enabled: Boolean, onSelect: (Int) -> Unit) {
+    SettingRow(icon, tint, title, sub, trailing = null)
+    Row(Modifier.fillMaxWidth().padding(start = 62.dp, end = 6.dp, bottom = 8.dp)) { Segmented(options, selected, enabled, onSelect) }
 }
 
 @Composable
@@ -150,7 +194,7 @@ fun Segmented(options: List<String>, selected: Int, enabled: Boolean, onSelect: 
             val sel = i == selected
             Text(l, style = MaterialTheme.typography.labelMedium, color = if (sel) Color.White else c.ink2.copy(alpha = if (enabled) 1f else 0.5f),
                 modifier = Modifier.clip(CircleShape).background(if (sel) c.pinkDeep.copy(alpha = if (enabled) 1f else 0.5f) else Color.Transparent)
-                    .pressable(enabled = enabled, sound = Sound.Toggle) { onSelect(i) }.padding(horizontal = 10.dp, vertical = 6.dp))
+                    .pressable(enabled = enabled, sound = Sound.Tick) { onSelect(i) }.padding(horizontal = 12.dp, vertical = 7.dp))
         }
     }
 }
@@ -158,8 +202,8 @@ fun Segmented(options: List<String>, selected: Int, enabled: Boolean, onSelect: 
 @Composable
 private fun RelationshipDialog(current: Relation, onDismiss: () -> Unit, onPick: (Relation) -> Unit) {
     val c = Reo.c
-    AlertDialog(onDismissRequest = onDismiss, containerColor = c.bg, confirmButton = {}, dismissButton = { TextButton(onDismiss) { Text("Cancel", color = c.ink2) } },
-        title = { Text("You and your pair are…", color = c.ink) },
+    AlertDialog(onDismissRequest = onDismiss, containerColor = c.bg, confirmButton = {}, dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = c.ink2) } },
+        title = { Text(stringResource(R.string.rel_dialog_title), color = c.ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Relation.entries.forEach { r ->
@@ -170,13 +214,13 @@ private fun RelationshipDialog(current: Relation, onDismiss: () -> Unit, onPick:
                             Relation.Couple -> Icons.Rounded.Favorite; Relation.Rivals -> Icons.Rounded.SportsMma }, null, tint = c.pinkDeep)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(r.label, style = MaterialTheme.typography.titleMedium, color = c.ink)
-                            Text(r.blurb, style = MaterialTheme.typography.bodySmall, color = c.ink2)
+                            Text(stringResource(r.label), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                            Text(stringResource(r.blurb), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                         }
                         if (sel) Icon(Icons.Rounded.CheckCircle, null, tint = c.pinkDeep)
                     }
                 }
-                Text("Both pets update the next time they meet.", style = MaterialTheme.typography.bodySmall, color = c.ink3)
+                Text(stringResource(R.string.rel_dialog_note), style = MaterialTheme.typography.bodySmall, color = c.ink3)
             }
         })
 }
@@ -186,12 +230,13 @@ private fun NamesDialog(p: Profile, onDismiss: () -> Unit, onSave: (Profile) -> 
     val c = Reo.c
     var pet by remember { mutableStateOf(p.petName) }; var partner by remember { mutableStateOf(p.partnerName) }; var owner by remember { mutableStateOf(p.ownerName) }
     AlertDialog(onDismissRequest = onDismiss, containerColor = c.bg,
-        title = { Text("Names", color = c.ink) },
+        title = { Text(stringResource(R.string.names), color = c.ink) },
         text = { Column {
-            Field("Your name", owner, "", Icons.Rounded.Person) { owner = it }
-            Field("Your pet", pet, "Reo", Icons.Rounded.Pets) { pet = it }
-            Field("Your pair", partner, "", Icons.Rounded.Favorite) { partner = it }
+            Field(stringResource(R.string.field_your_name), owner, "", Icons.Rounded.Person) { owner = it }
+            Field(stringResource(R.string.field_your_pet), pet, "Reo", Icons.Rounded.Pets) { pet = it }
+            Field(stringResource(R.string.field_your_pair), partner, "", Icons.Rounded.Favorite) { partner = it }
         } },
-        confirmButton = { TextButton({ onSave(Profile(pet.ifBlank { "Reo" }, partner.ifBlank { "Your pair" }, owner.trim())) }) { Text("Save", color = c.pinkDeep) } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel", color = c.ink2) } })
+        confirmButton = { val dp = stringResource(R.string.default_pair_name)
+            TextButton({ onSave(Profile(pet.ifBlank { "Reo" }, partner.ifBlank { dp }, owner.trim())) }) { Text(stringResource(R.string.save), color = c.pinkDeep) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = c.ink2) } })
 }

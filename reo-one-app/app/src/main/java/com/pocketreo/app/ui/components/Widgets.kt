@@ -28,6 +28,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import com.pocketreo.app.core.Haptic
 import com.pocketreo.app.core.Sound
 import com.pocketreo.app.ui.LocalSfx
@@ -87,7 +90,7 @@ fun TopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, 
     Row(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             Box(Modifier.size(44.dp).clip(CircleShape).background(c.card).pressable(onClick = onBack), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = c.ink)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, androidx.compose.ui.res.stringResource(com.pocketreo.app.R.string.back), tint = c.ink)
             }
             Spacer(Modifier.width(12.dp))
         } else Spacer(Modifier.width(8.dp))
@@ -128,11 +131,15 @@ fun SettingRow(icon: ImageVector, tint: Color, title: String, sub: String? = nul
 fun ReoSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val c = Reo.c
     val sfx = LocalSfx.current
-    val x by animateDpAsState(if (checked) 22.dp else 2.dp, spring(0.55f, 600f), label = "sw")
-    val bg by animateColorAsState(if (checked) c.pinkDeep else c.ink3.copy(alpha = 0.35f), label = "swc")
+    // The thumb stretches while it travels and settles with a little overshoot.
+    val pos by animateFloatAsState(if (checked) 1f else 0f, spring(0.55f, 420f), label = "sw")
+    val stretch = 1f + 0.45f * (1f - kotlin.math.abs(pos * 2f - 1f)).coerceIn(0f, 1f)
+    val bg by animateColorAsState(if (checked) c.pinkDeep else c.ink3.copy(alpha = 0.35f), tween(220), label = "swc")
     Box(Modifier.size(50.dp, 30.dp).clip(CircleShape).background(if (enabled) bg else bg.copy(alpha = 0.4f))
-        .clickable(enabled = enabled) { sfx.play(Sound.Toggle, 0.5f); sfx.buzz(Haptic.Click); onChange(!checked) }) {
-        Box(Modifier.offset(x = x, y = 2.dp).size(26.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White))
+        .semantics { role = androidx.compose.ui.semantics.Role.Switch; stateDescription = if (checked) "on" else "off" }
+        .clickable(enabled = enabled) { sfx.play(if (checked) Sound.ToggleOff else Sound.ToggleOn, 0.45f); sfx.buzz(Haptic.Click); onChange(!checked) }) {
+        val w = 26.dp * stretch
+        Box(Modifier.offset(x = 2.dp + (22.dp + 26.dp - w) * pos, y = 2.dp).size(w, 26.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White))
     }
 }
 
@@ -169,8 +176,9 @@ fun BatteryRing(pct: Int, charging: Boolean, full: Boolean, modifier: Modifier =
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$pct%", style = MaterialTheme.typography.titleLarge, color = c.ink, fontWeight = FontWeight.Black)
-            Text(when { full -> "Full"; charging -> "Charging"; else -> "Battery" }, style = MaterialTheme.typography.labelSmall, color = if (charging || full) c.mint else c.ink3)
+            RollingNumber(pct, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), c.ink, "%")
+            Text(androidx.compose.ui.res.stringResource(when { full -> com.pocketreo.app.R.string.battery_full; charging -> com.pocketreo.app.R.string.battery_charging
+                else -> com.pocketreo.app.R.string.battery }), style = MaterialTheme.typography.labelSmall, color = if (charging || full) c.mint else c.ink3, maxLines = 1)
         }
     }
 }

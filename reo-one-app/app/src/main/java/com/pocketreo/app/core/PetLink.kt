@@ -10,7 +10,7 @@ data class LinkState(
     val demo: Boolean = false,
     val deviceName: String = "",
     val address: String = "",
-    val detail: String = "",
+    val detail: Int = 0,          // string resource explaining the state (0 = none)
 )
 
 /** Everything the app knows about the pet, from the three status reads. */
@@ -50,7 +50,7 @@ data class OtaProgress(
 
 sealed interface PetEvent {
     data class Message(val msg: ChatMessage) : PetEvent
-    data class Notice(val text: String, val bad: Boolean = false) : PetEvent
+    data class Notice(val res: Int, val bad: Boolean = false) : PetEvent
     data class Delivered(val id: Long) : PetEvent
     data object PetTouched : PetEvent
 }

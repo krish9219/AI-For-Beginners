@@ -13,11 +13,13 @@ import com.pocketreo.app.face.FaceAtlas
 import com.pocketreo.app.face.PixelFont
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import com.pocketreo.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** source: "" = bundled with the app, "file" = picked from a file, otherwise the server's host name. */
 data class UpdateOffer(val version: FwVersion, val minFrom: FwVersion, val notes: String, val size: Long, val source: String,
                        val pkg: OtaPackage?, val packageOk: Boolean, val signatureOk: Boolean)
 
@@ -29,6 +31,8 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
     val fonts: Map<String, PixelFont> = app.assets.open("fonts.txt").use { PixelFont.load(it) }
     val sfx = Sfx(app)
     val scanner = BleScanner(app)
+    /** Face names in the app's language (the pet itself keeps the English names). */
+    fun faceName(i: Int): String = getApplication<Application>().resources.getStringArray(R.array.face_names).getOrElse(i) { "" }
     private val notifier = Notifier(app)
     /** Set when a notification is tapped, so the UI opens Chat. */
     val openChat = MutableStateFlow(false)
@@ -40,10 +44,17 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
     val onboarded = MutableStateFlow(prefs.getBoolean("onboarded", false))
     val profile = MutableStateFlow(Profile(prefs.getString("pet", "Reo")!!, prefs.getString("partner", "Mira")!!, prefs.getString("owner", "")!!))
     val appSound = MutableStateFlow(prefs.getBoolean("appSound", true)).also { sfx.soundOn = it.value }
+    val tapSounds = MutableStateFlow(prefs.getBoolean("tapSounds", false)).also { sfx.tapsOn = it.value }
+    fun setTapSounds(on: Boolean) { tapSounds.value = on; sfx.tapsOn = on; prefs.edit().putBoolean("tapSounds", on).apply() }
     val appHaptics = MutableStateFlow(prefs.getBoolean("appHaptics", true)).also { sfx.hapticsOn = it.value }
     val darkMode = MutableStateFlow(prefs.getInt("dark", 0))   // 0 system, 1 light, 2 dark
     val panelTint = MutableStateFlow(com.pocketreo.app.ui.components.PanelTint.entries[prefs.getInt("tint", 0).coerceIn(0, 2)])
     fun setTint(t: com.pocketreo.app.ui.components.PanelTint) { panelTint.value = t; prefs.edit().putInt("tint", t.ordinal).apply() }
+    val petColor = MutableStateFlow(PetColor.entries[prefs.getInt("petColor", 0).coerceIn(0, PetColor.entries.size - 1)])
+    fun setPetColor(p: PetColor) { petColor.value = p; prefs.edit().putInt("petColor", p.ordinal).apply() }
+    /** Android 12+: take the app's colours from the phone's wallpaper (Material You) instead of the pet. */
+    val matchPhone = MutableStateFlow(prefs.getBoolean("matchPhone", false))
+    fun setMatchPhone(on: Boolean) { matchPhone.value = on; prefs.edit().putBoolean("matchPhone", on).apply() }
     val updateUrl = MutableStateFlow(prefs.getString("updateUrl", DEFAULT_UPDATE_URL)!!)
 
     private val _link = MutableStateFlow<PetLink?>(null)
@@ -80,7 +91,7 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
             when (e) {
                 is PetEvent.Message -> {
                     sfx.both(Sound.PetMessage, Haptic.Heartbeat); incoming.value = e.msg
-                    notifier.message(profile.value.partnerName, e.msg, atlas.faces.getOrNull(e.msg.face)?.name)
+                    notifier.message(profile.value.partnerName, e.msg, faceName(e.msg.face))
                 }
                 is PetEvent.Delivered -> sfx.both(Sound.PetSent, Haptic.Success)
                 is PetEvent.Notice -> { notice.value = e; if (e.bad) sfx.both(Sound.Error, Haptic.Error) }
@@ -138,30 +149,30 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
     fun setUpdateUrl(u: String) { updateUrl.value = u; prefs.edit().putString("updateUrl", u).apply() }
 
     // ---------------------------------------------------------------- pet actions (all go through the real frames)
-    private fun act(block: suspend PetLink.() -> Boolean, ok: String? = null) = viewModelScope.launch {
+    private fun act(block: suspend PetLink.() -> Boolean, ok: Int = 0) = viewModelScope.launch {
         val l = _link.value ?: return@launch
         val r = runCatching { l.block() }.getOrDefault(false)
-        if (!r) notice.value = PetEvent.Notice("Couldn't reach your pet. Open App Pair on it and try again", true)
-        else if (ok != null) notice.value = PetEvent.Notice(ok)
+        if (!r) notice.value = PetEvent.Notice(R.string.n_unreachable, true)
+        else if (ok != 0) notice.value = PetEvent.Notice(ok)
     }
 
     fun setFace(i: Int) = act({ writeSettings(SettingsFrame.build(SettingsFrame.M_FACE, face = i)) })
     fun setGirl(g: Boolean) = act({ writeSettings(SettingsFrame.build(SettingsFrame.M_GIRL, girl = g)) })
-    fun setRelation(r: Relation) = act({ writeSettings(SettingsFrame.build(SettingsFrame.M_RELATION, relation = r.ordinal)) }, "Your partner's pet will update too")
+    fun setRelation(r: Relation) = act({ writeSettings(SettingsFrame.build(SettingsFrame.M_RELATION, relation = r.ordinal)) }, R.string.n_relation)
     fun setVibration(on: Boolean) = act({ writeSettings(SettingsFrame.build(SettingsFrame.M_VIBRATION, vibration = on)) })
     fun setBrightness(level: Int) = act({ writeSettings(SettingsFrame.build(SettingsFrame.M_LIGHT, brightness = level)) })
     fun syncClock() = act({
         val t = System.currentTimeMillis() / 1000 + java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
         writeSettings(SettingsFrame.build(SettingsFrame.M_CLOCK, clock = t))
-    }, "Clock set from your phone")
+    }, R.string.n_clock)
     fun setPower(m: PowerMode) = act({ writeExt(ExtFrame.write(ExtFrame.M_POWER, power = m)) })
     fun setPetSound(on: Boolean) = act({ writeExt(ExtFrame.write(ExtFrame.M_SOUND, sound = on)) })
     fun setMotionWake(on: Boolean) = act({ writeExt(ExtFrame.write(ExtFrame.M_MOTION, motionWakeOff = !on)) })
     fun setMsgQuiet(q: Boolean) = act({ writeExt(ExtFrame.write(ExtFrame.M_QUIET, msgQuiet = q)) })
     fun setAutoSaver(on: Boolean) = act({ writeExt(ExtFrame.write(ExtFrame.M_AUTOSAVER, autoSaverOff = !on)) })
-    fun setDevMode(on: Boolean) = act({ dev(Ota.devMode(on)) }, if (on) "Developer mode is on" else "Developer mode is off")
-    fun enrollDevKey(pub: ByteArray) = act({ dev(Ota.devEnroll(pub)) }, "Developer key enrolled on your pet")
-    fun forgetDevKey() = act({ dev(Ota.devForget()) }, "Developer key removed")
+    fun setDevMode(on: Boolean) = act({ dev(Ota.devMode(on)) }, if (on) R.string.n_dev_on else R.string.n_dev_off)
+    fun enrollDevKey(pub: ByteArray) = act({ dev(Ota.devEnroll(pub)) }, R.string.n_key_enrolled)
+    fun forgetDevKey() = act({ dev(Ota.devForget()) }, R.string.n_key_removed)
     fun sendText(t: String) = viewModelScope.launch { if (_link.value?.sendText(t) == true) sfx.both(Sound.Whoosh, Haptic.Click) }
     fun sendFace(f: Int) = viewModelScope.launch { if (_link.value?.sendFace(f) == true) sfx.both(Sound.Heart, Haptic.Heartbeat) }
     fun markRead() = viewModelScope.launch { _link.value?.markRead(); _chat.value = _chat.value.map { if (!it.sent) it.copy(read = true) else it }; saveChat() }
@@ -208,7 +219,7 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         val j = JSONObject(ctx.assets.open("update.json").bufferedReader().readText())
         val bytes = ctx.assets.open(j.getString("package")).readBytes()
-        return offer(j, bytes, "Included with the app")
+        return offer(j, bytes, "")
     }
 
     private fun fetchRemote(url: String): UpdateOffer? {
@@ -234,14 +245,66 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
     fun loadPackageFromFile(uri: Uri) = viewModelScope.launch {
         val bytes = withContext(Dispatchers.IO) { getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() } }
         val pkg = bytes?.let { OtaPackage.parse(it) }
-        if (pkg == null) { notice.value = PetEvent.Notice("That file isn't a Pocket Reo update (.reo)", true); return@launch }
-        update.value = UpdateOffer(pkg.manifest.version, pkg.manifest.minFrom, "Installed from a file (developer)", pkg.manifest.size,
-            "Local file", pkg, pkg.firmwareHashValid(), pkg.signatureValid(OtaPackage.VENDOR_PUBKEY))
+        if (pkg == null) { notice.value = PetEvent.Notice(R.string.n_not_reo_file, true); return@launch }
+        update.value = UpdateOffer(pkg.manifest.version, pkg.manifest.minFrom, "", pkg.manifest.size,
+            "file", pkg, pkg.firmwareHashValid(), pkg.signatureValid(OtaPackage.VENDOR_PUBKEY))
     }
 
     fun startUpdate() { update.value?.pkg?.let { _link.value?.startOta(it) } }
     fun abortUpdate() { _link.value?.abortOta() }
     fun clearOta() { demo?.clearOta() }
+
+    // ---------------------------------------------------------------- NFC tap-to-share sticker
+    sealed interface NfcUi {
+        data object Idle : NfcUi
+        data class Waiting(val uri: String) : NfcUi
+        data object Writing : NfcUi
+        data class Done(val uri: String, val key: String, val firstTime: Boolean) : NfcUi
+        data class Failed(val res: Int) : NfcUi
+    }
+    val nfc = MutableStateFlow<NfcUi>(NfcUi.Idle)
+    /** What the last tapped sticker holds (read on any tap while the NFC screen is open). */
+    val stickerNow = MutableStateFlow<String?>(null)
+    private var manualKey: ByteArray? = null
+    fun setManualKey(k: ByteArray) { manualKey = k }
+    fun nfcPrepare(uri: String) { nfc.value = NfcUi.Waiting(uri); sfx.play(Sound.NfcReady, 0.6f) }
+    fun nfcReset() { nfc.value = NfcUi.Idle }
+    fun savedKeys(): Int = prefs.all.keys.count { it.startsWith("nfc_") }
+
+    /** Called on the NFC thread when a tag is tapped (reader mode). Blocking I/O is fine here. */
+    fun onTag(tag: android.nfc.Tag) {
+        val uid = tag.id.joinToString("") { "%02X".format(it) }
+        val nfcA = android.nfc.tech.NfcA.get(tag) ?: run { nfc.value = NfcUi.Failed(R.string.nfc_e_not_ntag); return }
+        try {
+            nfcA.connect(); nfcA.timeout = 1500
+            val w = com.pocketreo.app.core.nfc.NtagWriter { nfcA.transceive(it) }
+            when (val st = nfc.value) {
+                is NfcUi.Waiting -> {
+                    nfc.value = NfcUi.Writing
+                    val stored = prefs.getString("nfc_$uid", null)?.let { com.pocketreo.app.core.nfc.StickerKey.parse(it) }
+                    val key = stored ?: manualKey ?: com.pocketreo.app.core.nfc.StickerKey.new()
+                    w.writeLink(st.uri, com.pocketreo.app.core.nfc.StickerKey.pwd(key), com.pocketreo.app.core.nfc.StickerKey.pack(key))
+                    val k = com.pocketreo.app.core.nfc.StickerKey.format(key)
+                    prefs.edit().putString("nfc_$uid", k).putString("nfc_last", k).apply()
+                    stickerNow.value = st.uri
+                    nfc.value = NfcUi.Done(st.uri, k, stored == null && manualKey == null)
+                    sfx.play(Sound.NfcSuccess); sfx.buzz(Haptic.Success)
+                }
+                else -> { stickerNow.value = w.inspect().uri ?: ""; sfx.play(Sound.Tick, 0.6f); sfx.buzz(Haptic.Click) }
+            }
+        } catch (e: com.pocketreo.app.core.nfc.NtagException) {
+            nfc.value = NfcUi.Failed(when (e.code) {
+                com.pocketreo.app.core.nfc.NtagException.Code.NotNtag -> R.string.nfc_e_not_ntag
+                com.pocketreo.app.core.nfc.NtagException.Code.Locked -> R.string.nfc_e_locked
+                com.pocketreo.app.core.nfc.NtagException.Code.WrongKey -> R.string.nfc_e_wrong_key
+                com.pocketreo.app.core.nfc.NtagException.Code.TooSmall -> R.string.nfc_e_small
+                com.pocketreo.app.core.nfc.NtagException.Code.Lost -> R.string.nfc_e_lost
+                else -> R.string.nfc_e_failed
+            }); sfx.both(Sound.Error, Haptic.Error)
+        } catch (e: Exception) {
+            if (nfc.value !is NfcUi.Idle) { nfc.value = NfcUi.Failed(R.string.nfc_e_lost); sfx.both(Sound.Error, Haptic.Error) }
+        } finally { runCatching { nfcA.close() } }
+    }
 
     override fun onCleared() { _link.value?.close(); sfx.release() }
 

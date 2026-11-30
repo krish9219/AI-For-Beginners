@@ -1,5 +1,9 @@
 package com.pocketreo.app.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.pocketreo.app.R
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -36,13 +40,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.sin
 
-private data class Page(val title: String, val body: String)
+private data class Page(val title: Int, val body: Int)
 
 private val pages = listOf(
-    Page("Meet Reo", "A tiny pet that lives on your keys. It blinks, looks around, naps, and shows how it feels with 36 hand-drawn faces."),
-    Page("Two pets, one bond", "Pair two Reos and they keep each other company: send messages, faces and hugs that arrive on your partner's keychain."),
-    Page("Your pet, your phone", "Change faces, read and send messages, pick a power mode and install updates, all from Reo One."),
-    Page("Made to last the day", "About 2 days in Normal, 3–4 in Battery saver and up to 10 in Deep saver. Reo naps between moments to save power."),
+    Page(R.string.onb_title_1, R.string.onb_body_1), Page(R.string.onb_title_2, R.string.onb_body_2),
+    Page(R.string.onb_title_3, R.string.onb_body_3), Page(R.string.onb_title_4, R.string.onb_body_4),
 )
 
 @Composable
@@ -52,20 +54,30 @@ fun OnboardingScreen(onDone: (demo: Boolean) -> Unit) {
     val sfx = LocalSfx.current
     val pager = rememberPagerState { pages.size + 1 }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(pager.currentPage) { if (pager.currentPage > 0) sfx.play(Sound.Pop, 0.35f) }
+    LaunchedEffect(pager.currentPage) { if (pager.currentPage > 0) sfx.play(Sound.Swipe, 0.5f) }
+    var langOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         BlobBackground()
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(20.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Reo One", style = MaterialTheme.typography.titleLarge, color = c.pinkDeep, modifier = Modifier.weight(1f))
+                Row(Modifier.clip(CircleShape).background(c.card).pressable { langOpen = true }.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Translate, stringResource(R.string.language), tint = c.pinkDeep, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text((com.pocketreo.app.core.Lang.current() ?: com.pocketreo.app.core.Lang.entries.firstOrNull {
+                        it.tag == androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language } ?: com.pocketreo.app.core.Lang.English).native,
+                        style = MaterialTheme.typography.labelLarge, color = c.ink)
+                }
                 AnimatedVisibility(pager.currentPage < pages.size) {
-                    Text("Skip", style = MaterialTheme.typography.labelLarge, color = c.ink2, modifier = Modifier.clip(CircleShape)
+                    Text(stringResource(R.string.skip), style = MaterialTheme.typography.labelLarge, color = c.ink2, modifier = Modifier.clip(CircleShape)
                         .pressable { scope.launch { pager.animateScrollToPage(pages.size) } }.padding(12.dp, 6.dp))
                 }
             }
             HorizontalPager(pager, Modifier.weight(1f)) { i ->
                 if (i < pages.size) IntroPage(i, pages[i]) else SetupPage(onDone = { profile, demo -> vm.finishOnboarding(profile, demo); onDone(demo) })
             }
+            if (langOpen) LanguagePickerDialog { langOpen = false }
             AnimatedVisibility(pager.currentPage < pages.size, enter = fadeIn(), exit = fadeOut()) {
                 Column(Modifier.padding(24.dp, 8.dp, 24.dp, 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,7 +87,7 @@ fun OnboardingScreen(onDone: (demo: Boolean) -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(18.dp))
-                    BigButton(if (pager.currentPage == pages.size - 1) "Let's set up" else "Next", Modifier.fillMaxWidth(), Icons.Rounded.ArrowForward) {
+                    BigButton(stringResource(if (pager.currentPage == pages.size - 1) R.string.onb_lets_set_up else R.string.next), Modifier.fillMaxWidth(), Icons.Rounded.ArrowForward) {
                         scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                     }
                 }
@@ -98,9 +110,9 @@ private fun IntroPage(i: Int, p: Page) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(p.title, style = MaterialTheme.typography.displayMedium, color = c.ink, textAlign = TextAlign.Center)
+        Text(stringResource(p.title), style = MaterialTheme.typography.displayMedium, color = c.ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
-        Text(p.body, style = MaterialTheme.typography.bodyLarge, color = c.ink2, textAlign = TextAlign.Center)
+        Text(stringResource(p.body), style = MaterialTheme.typography.bodyLarge, color = c.ink2, textAlign = TextAlign.Center)
     }
 }
 
@@ -110,7 +122,7 @@ private fun HeroCycle() {
     val sfx = LocalSfx.current
     var face by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { val seq = listOf(0, 24, 3, 9, 29, 22, 2, 23); var k = 0; while (true) { delay(2200); k = (k + 1) % seq.size; face = seq[k] } }
-    PetDevice(width = 250.dp, onPat = { FxBus.bursts.tryEmit(Burst(it, Fx.Hearts, 10)); sfx.both(Sound.PetPat, Haptic.Click) }) { o, t ->
+    PetDevice(width = 250.dp, onPat = { FxBus.bursts.tryEmit(Burst(it, Fx.Hearts, 10)); sfx.pat() }) { o, t ->
         vm.atlas.compose(o, face, false, vm.atlas.poseAt(face, t, 0))
     }
 }
@@ -177,9 +189,9 @@ private fun HeroBattery() {
         PetDevice(width = 200.dp, charging = true) { o, t -> screens.chargeScreen(o, (fill * 100).toInt(), fill > 0.98f, t) }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("2 days", c.pinkDeep, icon = Icons.Rounded.Bolt)
-            Chip("3.7 days", c.peach, icon = Icons.Rounded.Eco)
-            Chip("11 days", c.mint, icon = Icons.Rounded.Bedtime)
+            Chip(stringResource(R.string.days_value, "2"), c.pinkDeep, icon = Icons.Rounded.Bolt)
+            Chip(stringResource(R.string.days_value, "3.7"), c.peach, icon = Icons.Rounded.Eco)
+            Chip(stringResource(R.string.days_value, "11"), c.mint, icon = Icons.Rounded.Bedtime)
         }
     }
 }
@@ -191,23 +203,30 @@ private fun SetupPage(onDone: (Profile, Boolean) -> Unit) {
     var partner by remember { mutableStateOf("") }
     var owner by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).imePadding(), verticalArrangement = Arrangement.Center) {
-        Text("Let's get to know you", style = MaterialTheme.typography.headlineLarge, color = c.ink)
+        Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineLarge, color = c.ink)
         Spacer(Modifier.height(6.dp))
-        Text("Names stay on this phone. They make the app feel like yours.", style = MaterialTheme.typography.bodyMedium, color = c.ink2)
+        Text(stringResource(R.string.setup_sub), style = MaterialTheme.typography.bodyMedium, color = c.ink2)
         Spacer(Modifier.height(20.dp))
-        Field("Your name", owner, "e.g. Aravind", Icons.Rounded.Person) { owner = it }
-        Field("Your pet's name", pet, "Reo", Icons.Rounded.Pets) { pet = it }
-        Field("Who is your pair?", partner, "e.g. Mira (optional)", Icons.Rounded.Favorite) { partner = it }
+        Field(stringResource(R.string.field_your_name), owner, stringResource(R.string.hint_your_name), Icons.Rounded.Person) { owner = it }
+        Field(stringResource(R.string.field_pet_name), pet, "Reo", Icons.Rounded.Pets) { pet = it }
+        Field(stringResource(R.string.field_pair_name), partner, stringResource(R.string.hint_pair_name), Icons.Rounded.Favorite) { partner = it }
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.setup_colour), style = MaterialTheme.typography.titleSmall, color = c.ink)
+        Spacer(Modifier.height(8.dp))
+        val vm = LocalVm.current
+        val petColor by vm.petColor.collectAsStateWithLifecycle()
+        PetColorSwatches(petColor) { vm.setPetColor(it) }
+        val defaultPair = stringResource(R.string.default_pair_name)
         Spacer(Modifier.height(22.dp))
-        BigButton("Connect my Pocket Reo", Modifier.fillMaxWidth(), Icons.Rounded.Bluetooth) {
-            onDone(Profile(pet.ifBlank { "Reo" }, partner.ifBlank { "Your pair" }, owner.trim()), false)
+        BigButton(stringResource(R.string.btn_connect_my_pet), Modifier.fillMaxWidth(), Icons.Rounded.Bluetooth) {
+            onDone(Profile(pet.ifBlank { "Reo" }, partner.ifBlank { defaultPair }, owner.trim()), false)
         }
         Spacer(Modifier.height(12.dp))
-        GhostButton("Try the demo pet first", Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome, c.pinkDeep) {
+        GhostButton(stringResource(R.string.btn_try_demo), Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome, c.pinkDeep) {
             onDone(Profile(pet.ifBlank { "Reo" }, partner.ifBlank { "Mira" }, owner.trim()), true)
         }
         Spacer(Modifier.height(10.dp))
-        Text("No pet yet? The demo pet runs the same software as a real Pocket Reo, so everything works the same way.",
+        Text(stringResource(R.string.setup_demo_note),
             style = MaterialTheme.typography.bodySmall, color = c.ink3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }

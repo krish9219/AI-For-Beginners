@@ -1,5 +1,7 @@
 package com.pocketreo.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.pocketreo.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -25,13 +27,14 @@ import com.pocketreo.app.ui.LocalVm
 import com.pocketreo.app.ui.components.*
 import com.pocketreo.app.ui.theme.Reo
 
+/** Face groups: the label is a string resource. */
 val faceGroups = linkedMapOf(
-    "All" to (0 until 36).toList(),
-    "Happy" to listOf(0, 2, 5, 6, 9, 13, 19, 23, 24, 27),
-    "Love" to listOf(3, 14, 22, 28),
-    "Chill" to listOf(1, 7, 8, 12, 18, 26, 29),
-    "Moody" to listOf(4, 10, 11, 15, 16, 17, 20, 21, 25),
-    "Style" to listOf(29, 30, 31, 32, 33, 34, 35),
+    R.string.grp_all to (0 until 36).toList(),
+    R.string.grp_happy to listOf(0, 2, 5, 6, 9, 13, 19, 23, 24, 27),
+    R.string.grp_love to listOf(3, 14, 22, 28),
+    R.string.grp_chill to listOf(1, 7, 8, 12, 18, 26, 29),
+    R.string.grp_moody to listOf(4, 10, 11, 15, 16, 17, 20, 21, 25),
+    R.string.grp_style to listOf(29, 30, 31, 32, 33, 34, 35),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,7 +42,9 @@ val faceGroups = linkedMapOf(
 fun FacePickerSheet(title: String, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val c = Reo.c
     val vm = LocalVm.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.bg, dragHandle = { BottomSheetDefaults.DragHandle(color = c.ink3) }) {
+    val sfx = com.pocketreo.app.ui.LocalSfx.current
+    LaunchedEffect(Unit) { sfx.play(com.pocketreo.app.core.Sound.SheetOpen, 0.5f) }
+    ModalBottomSheet(onDismissRequest = { sfx.play(com.pocketreo.app.core.Sound.SheetClose, 0.5f); onDismiss() }, containerColor = c.bg, dragHandle = { BottomSheetDefaults.DragHandle(color = c.ink3) }) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(10.dp))
         LazyVerticalGrid(GridCells.Fixed(3), Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(14.dp),
@@ -49,7 +54,8 @@ fun FacePickerSheet(title: String, onDismiss: () -> Unit, onPick: (Int) -> Unit)
                     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF0D0C10)).padding(4.dp)) {
                         PetFace(vm.atlas, i, false, Modifier.fillMaxWidth(), extras = false, glow = false, fps = 10)
                     }
-                    Text(f.name, style = MaterialTheme.typography.labelMedium, color = c.ink, modifier = Modifier.padding(top = 5.dp), maxLines = 1)
+                    Text(vm.faceName(i), style = MaterialTheme.typography.labelMedium, color = c.ink, modifier = Modifier.padding(top = 5.dp), maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
         }
@@ -70,30 +76,30 @@ fun DemoControlsSheet(onDismiss: () -> Unit) {
     val pet by vm.pet.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.bg, dragHandle = { BottomSheetDefaults.DragHandle(color = c.ink3) }) {
         Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            Text("Demo controls", style = MaterialTheme.typography.headlineSmall, color = c.ink)
-            Text("Do what your hands would do with a real Pocket Reo. The app reacts exactly as it would to the real thing.",
+            Text(stringResource(R.string.demo_title), style = MaterialTheme.typography.headlineSmall, color = c.ink)
+            Text(stringResource(R.string.demo_body),
                 style = MaterialTheme.typography.bodyMedium, color = c.ink2)
-            SectionLabel("Your pet")
+            SectionLabel(stringResource(R.string.demo_your_pet))
             ReoCard(Modifier.fillMaxWidth(), pad = 10.dp) {
-                ToggleRow(Icons.Rounded.Power, c.mint, "Charger plugged in", "USB-C cable into the pet", charger) { demo.controls.setCharger(it) }
-                ToggleRow(Icons.Rounded.ToggleOn, c.sky, "Slide switch ON", "OFF + charger shows the charge screen", sw) { demo.controls.setSwitch(it) }
+                ToggleRow(Icons.Rounded.Power, c.mint, stringResource(R.string.demo_charger), stringResource(R.string.demo_charger_sub), charger) { demo.controls.setCharger(it) }
+                ToggleRow(Icons.Rounded.ToggleOn, c.sky, stringResource(R.string.demo_switch), stringResource(R.string.demo_switch_sub), sw) { demo.controls.setSwitch(it) }
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-                    Text("Battery ${pet?.status?.batteryPct ?: 0}%", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                    Text(stringResource(R.string.demo_battery, pet?.status?.batteryPct ?: 0), style = MaterialTheme.typography.titleSmall, color = c.ink)
                     Slider((pet?.status?.batteryPct ?: 50).toFloat(), { demo.controls.setBattery(it.toInt()) }, valueRange = 1f..100f,
                         colors = SliderDefaults.colors(thumbColor = c.pinkDeep, activeTrackColor = c.pinkDeep))
                 }
             }
-            SectionLabel("Your pair's pet")
+            SectionLabel(stringResource(R.string.demo_pair_pet))
             ReoCard(Modifier.fillMaxWidth(), pad = 10.dp) {
-                ToggleRow(Icons.Rounded.Bedtime, c.peach, "Their pet is awake", "Off = asleep or out of range: messages aren't delivered", awake) { demo.controls.setPartnerAwake(it) }
+                ToggleRow(Icons.Rounded.Bedtime, c.peach, stringResource(R.string.demo_pair_awake), stringResource(R.string.demo_pair_awake_sub), awake) { demo.controls.setPartnerAwake(it) }
             }
             Spacer(Modifier.height(10.dp))
-            Text("Make them send…", style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            Text(stringResource(R.string.demo_make_send), style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             FlowRowCompat(listOf("Miss you", "Wanna play?", "Good night", "Big hug!", "Ha ha ha")) { demo.controls.partnerSays(it) }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GhostButton("A face", Modifier.weight(1f), Icons.Rounded.EmojiEmotions, c.pinkDeep) { demo.controls.partnerSays(null, listOf(3, 9, 22, 24, 27, 28).random()) }
-                GhostButton("Win a game", Modifier.weight(1f), Icons.Rounded.EmojiEvents, c.gold) { demo.controls.winGame(true) }
+                GhostButton(stringResource(R.string.demo_a_face), Modifier.weight(1f), Icons.Rounded.EmojiEmotions, c.pinkDeep) { demo.controls.partnerSays(null, listOf(3, 9, 22, 24, 27, 28).random()) }
+                GhostButton(stringResource(R.string.demo_win), Modifier.weight(1f), Icons.Rounded.EmojiEvents, c.gold) { demo.controls.winGame(true) }
             }
             Spacer(Modifier.height(24.dp))
         }

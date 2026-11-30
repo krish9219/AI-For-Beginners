@@ -1,7 +1,7 @@
 package com.pocketreo.app.ui
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -27,6 +27,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.pocketreo.app.R
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -45,7 +49,7 @@ val LocalSfx = staticCompositionLocalOf<Sfx> { error("no sfx") }
 val LocalVm = staticCompositionLocalOf<ReoViewModel> { error("no vm") }
 val LocalScreens = staticCompositionLocalOf<PetScreens> { error("no screens") }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     private val vm: ReoViewModel by viewModels()
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -60,7 +64,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val dark by vm.darkMode.collectAsStateWithLifecycle()
             val tint by vm.panelTint.collectAsStateWithLifecycle()
-            ReoTheme(dark) {
+            val petColor by vm.petColor.collectAsStateWithLifecycle()
+            val matchPhone by vm.matchPhone.collectAsStateWithLifecycle()
+            val (shellSeed, accentSeed) = seeds(petColor, matchPhone)
+            ReoTheme(dark, shellSeed, accentSeed) {
                 CompositionLocalProvider(LocalSfx provides vm.sfx, LocalVm provides vm, LocalScreens provides screens, LocalPanelTint provides tint) {
                     Root(vm)
                 }
@@ -69,9 +76,21 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Shell and accent seeds: the pet's colour, or the phone's wallpaper colours (Android 12+) when "match my phone" is on. */
+@Composable
+fun seeds(p: PetColor, matchPhone: Boolean): Pair<Color, Color> {
+    if (matchPhone && android.os.Build.VERSION.SDK_INT >= 31) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val scheme = androidx.compose.material3.dynamicLightColorScheme(ctx)
+        return androidx.compose.ui.graphics.lerp(scheme.primary, Color.White, 0.55f) to scheme.primary
+    }
+    return Color(p.shell) to Color(p.accent)
+}
+
 object Routes {
     const val ONBOARD = "onboard"; const val MAIN = "main"; const val CONNECT = "connect"; const val POWER = "power"
     const val UPDATE = "update"; const val DEV = "dev"; const val ABOUT = "about"; const val HELP = "help"; const val LOG = "log"
+    const val NFC = "nfc"; const val LANG = "lang"
 }
 
 @Composable
@@ -102,14 +121,16 @@ fun Root(vm: ReoViewModel) {
             composable(Routes.ABOUT) { AboutScreen { nav.popBackStack() } }
             composable(Routes.HELP) { HelpScreen { nav.popBackStack() } }
             composable(Routes.LOG) { LogScreen { nav.popBackStack() } }
+            composable(Routes.NFC) { NfcScreen { nav.popBackStack() } }
+            composable(Routes.LANG) { LanguageScreen { nav.popBackStack() } }
         }
         ParticleLayer()
         NoticeBanner(vm)
     }
 }
 
-enum class Tab(val label: String, val icon: ImageVector) { Home("Home", Icons.Rounded.Home), Chat("Chat", Icons.Rounded.ChatBubble),
-    Faces("Faces", Icons.Rounded.EmojiEmotions), Pet("My Reo", Icons.Rounded.Pets) }
+enum class Tab(val label: Int, val icon: ImageVector) { Home(R.string.tab_home, Icons.Rounded.Home), Chat(R.string.tab_chat, Icons.Rounded.ChatBubble),
+    Faces(R.string.tab_faces, Icons.Rounded.EmojiEmotions), Pet(R.string.tab_my_reo, Icons.Rounded.Pets) }
 
 @Composable
 fun MainScreen(nav: NavHostController) {
@@ -145,26 +166,47 @@ fun MainScreen(nav: NavHostController) {
     }
 }
 
+/** Tab bar with a liquid pill that slides and stretches between tabs; the chosen icon hops. */
 @Composable
 private fun BottomBar(current: Tab, unread: Int, modifier: Modifier, onTab: (Tab) -> Unit) {
     val c = Reo.c
-    Row(modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().height(70.dp)
+    val sfx = LocalSfx.current
+    val density = LocalDensity.current
+    var barW by remember { mutableIntStateOf(0) }
+    val n = Tab.entries.size
+    val idx = current.ordinal.toFloat()
+    val lead by animateFloatAsState(idx, spring(0.62f, 380f), label = "lead")
+    val trail by animateFloatAsState(idx, spring(0.85f, 180f), label = "trail")   // lags behind: the pill stretches while moving
+    Box(modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().height(70.dp)
         .shadow(18.dp, RoundedCornerShape(30.dp), spotColor = c.pink.copy(alpha = 0.35f)).clip(RoundedCornerShape(30.dp)).background(c.card)
-        .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Tab.entries.forEach { t ->
-            val sel = t == current
-            val w by animateFloatAsState(if (sel) 1.6f else 1f, spring(0.62f, 380f), label = "w")
-            val bg by animateColorAsState(if (sel) c.pinkDeep else Color.Transparent, label = "bg")
-            Box(Modifier.weight(w).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
-                Row(Modifier.height(48.dp).clip(RoundedCornerShape(20.dp)).background(bg).pressable(sound = Sound.Tap) { onTab(t) }.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    Box {
-                        Icon(t.icon, t.label, tint = if (sel) Color.White else c.ink3, modifier = Modifier.size(24.dp))
-                        if (t == Tab.Chat && unread > 0) Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-5).dp).size(17.dp).clip(CircleShape).background(c.danger),
+        .onGloballyPositioned { barW = it.size.width }) {
+        if (barW > 0) {
+            val inner = barW - with(density) { 16.dp.toPx() }
+            val slot = inner / n
+            val left = minOf(lead, trail) * slot; val right = (maxOf(lead, trail) + 1) * slot
+            val startPx = left   // offset {} is mirrored by Compose in right-to-left layouts, so no manual flip
+            Box(Modifier.padding(start = 8.dp).offset { androidx.compose.ui.unit.IntOffset((startPx + with(density) { 4.dp.toPx() }).toInt(), with(density) { 11.dp.toPx() }.toInt()) }
+                .size(with(density) { (right - left - 8.dp.toPx()).toDp() }, 48.dp).clip(RoundedCornerShape(20.dp))
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(c.pink, c.pinkDeep))))
+        }
+        Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Tab.entries.forEach { t ->
+                val sel = t == current
+                val hop = remember { Animatable(0f) }
+                LaunchedEffect(sel) { if (sel) { hop.animateTo(-6f, tween(110)); hop.animateTo(0f, spring(0.35f, 500f)) } }
+                val tint by animateColorAsState(if (sel) Color.White else c.ink3, tween(200), label = "tint")
+                val label = stringResource(t.label)
+                Column(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(20.dp))
+                    .pressable(sound = null, haptic = Haptic.Tick) { if (t != current) sfx.play(Sound.Tick, 0.5f); onTab(t) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Box(Modifier.offset(y = hop.value.dp)) {
+                        Icon(t.icon, label, tint = tint, modifier = Modifier.size(24.dp))
+                        if (t == Tab.Chat && unread > 0) Box(Modifier.align(Alignment.TopEnd).offset(7.dp, (-5).dp).size(17.dp).clip(CircleShape).background(c.danger),
                             contentAlignment = Alignment.Center) { Text("$unread", color = Color.White, style = MaterialTheme.typography.labelSmall) }
                     }
-                    AnimatedVisibility(sel, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-                        Text(t.label, color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
+                    AnimatedVisibility(sel, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                        Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -186,7 +228,7 @@ private fun NoticeBanner(vm: ReoViewModel) {
                 .padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (s?.bad == true) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle, null, tint = Color.White)
                 Spacer(Modifier.width(10.dp))
-                Text(s?.text ?: "", color = if (c.dark && s?.bad != true) c.bg else Color.White, style = MaterialTheme.typography.bodyMedium)
+                Text(if (s != null) stringResource(s.res) else "", color = if (c.dark && s?.bad != true) c.bg else Color.White, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -217,8 +259,8 @@ private fun BoxScope.MessagePopup(enabled: Boolean, onOpen: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(profile.partnerName, style = MaterialTheme.typography.titleMedium, color = c.ink)
-                Text(if (s.isFace) "sent you a ${vm.atlas.faces.getOrNull(s.face)?.name ?: ""} face" else s.text, style = MaterialTheme.typography.bodyMedium, color = c.ink2, maxLines = 2)
-                Text("Tap to reply", style = MaterialTheme.typography.labelSmall, color = c.pinkDeep)
+                Text(if (s.isFace) stringResource(R.string.popup_sent_face, vm.faceName(s.face)) else s.text, style = if (s.isFace) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr), color = c.ink2, maxLines = 2)
+                Text(stringResource(R.string.popup_tap_reply), style = MaterialTheme.typography.labelSmall, color = c.pinkDeep)
             }
         }
     }

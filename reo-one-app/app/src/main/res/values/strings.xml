@@ -1,3 +1,597 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reo One: English master text. Every translation (values-hi, -te, -ta, -kn, -ml, -ur, -gu, -mr, -bn, -pa) has exactly these keys.
+  "Reo", "Pocket Reo", "Reo One", "App Pair", "UPI", "WhatsApp", "Instagram", "NFC", "USB-C" are names and stay in English letters.
+  Placeholders (%1$s, %1$d …) must survive translation unchanged. tools/check_i18n.py checks all of this.
+-->
 <resources>
-    <string name="app_name">Reo One</string>
+    <string name="app_name" translatable="false">Reo One</string>
+
+    <!-- common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="save">Save</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+    <string name="reset">Reset</string>
+    <string name="remove">Remove</string>
+    <string name="great">Great</string>
+    <string name="try_again">Try again</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="just_now">Just now</string>
+    <string name="ago_seconds">%1$d s ago</string>
+    <string name="ago_minutes">%1$d min ago</string>
+    <string name="ago_hours">%1$d h ago</string>
+    <plurals name="ago_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+
+    <!-- tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_chat">Chat</string>
+    <string name="tab_faces">Faces</string>
+    <string name="tab_my_reo">My Reo</string>
+
+    <!-- onboarding -->
+    <string name="onb_title_1">Meet Reo</string>
+    <string name="onb_body_1">A tiny pet that lives on your keys. It blinks, looks around, naps and shows how it feels with 36 hand-drawn faces.</string>
+    <string name="onb_title_2">Two pets, one bond</string>
+    <string name="onb_body_2">Pair two Reos and they keep each other company. Send messages, faces and hugs that arrive on your pair\'s keychain.</string>
+    <string name="onb_title_3">Your pet, your phone</string>
+    <string name="onb_body_3">Change faces, read and send messages, choose a power mode and install updates, all from Reo One.</string>
+    <string name="onb_title_4">Made to last</string>
+    <string name="onb_body_4">About 2 days in Normal, 3 to 4 days in Battery saver and up to 10 days in Deep saver. Reo naps between moments to save power.</string>
+    <string name="onb_lets_set_up">Let\'s set up</string>
+    <string name="days_value">%1$s days</string>
+    <string name="setup_title">Let\'s get to know you</string>
+    <string name="setup_sub">Names stay on this phone. They make the app feel like yours.</string>
+    <string name="field_your_name">Your name</string>
+    <string name="field_pet_name">Your pet\'s name</string>
+    <string name="field_pair_name">Who is your pair?</string>
+    <string name="hint_your_name">e.g. Aravind</string>
+    <string name="hint_pair_name">e.g. Mira (optional)</string>
+    <string name="btn_connect_my_pet">Connect my Pocket Reo</string>
+    <string name="btn_try_demo">Try the demo pet first</string>
+    <string name="setup_demo_note">No pet yet? The demo pet runs the same software as a real Pocket Reo, so everything works the same way.</string>
+    <string name="default_pair_name">Your pair</string>
+
+    <!-- greetings -->
+    <string name="greet_morning">Good morning</string>
+    <string name="greet_afternoon">Good afternoon</string>
+    <string name="greet_evening">Good evening</string>
+    <string name="greet_night">Hello, night owl</string>
+    <string name="greet_with_name">%1$s, %2$s</string>
+
+    <!-- home -->
+    <string name="mood_tap">Feeling %1$s · tap to pat</string>
+    <string name="mood_deep">Feeling %1$s · resting in Deep saver</string>
+    <string name="mood_off_charging">Switched off · charging like a phone</string>
+    <string name="mood_off">Switched off</string>
+    <string name="mood_hello">Tap your pet to say hi</string>
+    <string name="home_connecting">Saying hello to your pet…</string>
+    <string name="home_pairing">Pairing securely…</string>
+    <string name="home_moment">This takes a moment</string>
+    <string name="home_waiting_title">Waiting for your pet</string>
+    <string name="home_waiting_body">On your Pocket Reo, open Menu → Settings → App Pair. Keep it close to your phone.</string>
+    <string name="btn_find_pet">Find my pet</string>
+    <string name="charging_now">Charging…</string>
+    <string name="fully_charged">Fully charged</string>
+    <string name="mode_auto">%1$s (auto)</string>
+    <string name="left_days">About %1$s days left</string>
+    <string name="left_hours">About %1$d h left</string>
+    <string name="left_under_hour">Less than an hour left</string>
+    <string name="qa_send_love">Send love</string>
+    <string name="qa_message">Message</string>
+    <string name="qa_faces">Faces</string>
+    <string name="qa_sync_clock">Sync clock</string>
+    <string name="upd_ready_title">Update %1$s is ready</string>
+    <string name="upd_ready_body">Your pet has %1$s. Tap to see what\'s new.</string>
+    <string name="st_switch">Switch</string>
+    <string name="st_switch_off">Off · touch is disabled</string>
+    <string name="st_charger">Charger</string>
+    <string name="st_connected">Connected</string>
+    <string name="st_not_connected">Not connected</string>
+    <string name="st_software">Software</string>
+    <string name="st_dev_mode">%1$s · developer mode</string>
+    <string name="st_last_synced">Last synced</string>
+    <string name="demo_card_title">You\'re using the demo pet</string>
+    <string name="demo_card_body">Plug in its charger, flip its switch or make your pair send a message.</string>
+    <string name="link_demo">Demo pet</string>
+    <string name="link_connected">Connected</string>
+    <string name="link_pairing">Pairing…</string>
+    <string name="link_connecting">Connecting…</string>
+    <string name="link_error">Can\'t connect</string>
+    <string name="link_not_connected">Not connected</string>
+    <string name="partner_nearby">Nearby</string>
+    <string name="partner_away">Napping or away</string>
+    <string name="partner_not_paired">Not paired</string>
+    <string name="partner_pair_hint">Shake both pets close together to pair them.</string>
+    <plurals name="together_days">
+        <item quantity="one">Together %1$d day</item>
+        <item quantity="other">Together %1$d days</item>
+    </plurals>
+    <string name="partner_paired">Paired</string>
+    <string name="games_line">Games: %1$d won · %2$d lost</string>
+    <string name="face_word">%1$s face</string>
+    <string name="battery">Battery</string>
+    <string name="battery_full">Full</string>
+    <string name="battery_charging">Charging</string>
+
+    <!-- relationships and power modes -->
+    <string name="rel_friends">Friends</string>
+    <string name="rel_siblings">Siblings</string>
+    <string name="rel_couple">Couple</string>
+    <string name="rel_rivals">Rivals</string>
+    <string name="rel_friends_blurb">High-fives every time you meet</string>
+    <string name="rel_siblings_blurb">Playful teasing, endless love</string>
+    <string name="rel_couple_blurb">Hearts every time you\'re near</string>
+    <string name="rel_rivals_blurb">Every game counts</string>
+    <string name="pm_normal">Normal</string>
+    <string name="pm_saver">Battery saver</string>
+    <string name="pm_deep">Deep saver</string>
+    <string name="pm_always">Always on</string>
+
+    <!-- chat -->
+    <string name="chat_status_none">Connect your pet to chat</string>
+    <string name="chat_status_unpaired">Your pet isn\'t paired yet</string>
+    <string name="chat_status_awake">Their pet is awake nearby</string>
+    <string name="chat_status_napping">Their pet may be napping. Messages wait for it.</string>
+    <string name="chat_preview_cd">Preview on the pet</string>
+    <string name="chat_info_cd">How chat works</string>
+    <string name="chat_empty_title">No messages yet</string>
+    <string name="chat_empty_body">Say hi! Your message goes from your phone to your pet, then to %1$s\'s pet.</string>
+    <string name="chat_preview_note">This is exactly how %1$s\'s pet will show it</string>
+    <string name="chat_type_hint">Type here</string>
+    <string name="chat_preview_placeholder">Type to preview</string>
+    <string name="chat_ascii_warn">The pet\'s screen shows only English letters, numbers and punctuation. Other characters and emoji appear as “?”.</string>
+    <string name="chat_ascii_tip">Tip: write your language in English letters, like “Kaise ho?”</string>
+    <string name="chat_send_face_cd">Send a face</string>
+    <string name="chat_send_cd">Send</string>
+    <string name="chat_via_pet">Sending through your pet</string>
+    <string name="chat_delivered">Delivered</string>
+    <string name="chat_not_delivered">Not delivered</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_earlier">Earlier</string>
+    <string name="chat_on_their_pet">On %1$s\'s pet</string>
+    <string name="chat_on_your_pet">On your pet</string>
+    <string name="chat_face_sheet_title">Send a face to %1$s</string>
+    <string name="chat_quick_note">Quick messages are sent in English because the pet\'s screen uses English letters.</string>
+    <string name="chat_how_title">How chat works</string>
+    <string name="chat_how_1">You type here. Your phone sends the message to your pet over Bluetooth.</string>
+    <string name="chat_how_2">Your pet passes it to your pair\'s pet over their own radio, even with no internet. Pets reach each other up to about 20 to 50 metres apart, depending on walls.</string>
+    <string name="chat_how_3">Your pair reads it on their pet, or in Reo One if their phone is connected to their pet. They can reply the same way, so you can chat back and forth.</string>
+    <string name="chat_how_4">Messages are short: up to 22 English letters, numbers or punctuation marks. A sleeping pet wakes every few seconds to listen, so a message can take a few seconds, or up to 20 seconds in Deep saver.</string>
+    <string name="popup_sent_face">sent you a %1$s face</string>
+    <string name="popup_tap_reply">Tap to reply</string>
+    <string name="notif_channel">Messages from your pair</string>
+    <string name="notif_channel_desc">When your pet receives a message while it is connected to this phone</string>
+    <string name="notif_face">sent you a face: %1$s</string>
+
+    <!-- faces -->
+    <string name="faces_title">Faces</string>
+    <string name="faces_sub">36 moods, drawn for your pet\'s tiny screen. Pick one and your pet wears it.</string>
+    <string name="wearing_now">Wearing now</string>
+    <string name="boy">Boy</string>
+    <string name="girl">Girl</string>
+    <string name="grp_all">All</string>
+    <string name="grp_happy">Happy</string>
+    <string name="grp_love">Love</string>
+    <string name="grp_chill">Chill</string>
+    <string name="grp_moody">Moody</string>
+    <string name="grp_style">Style</string>
+    <string name="wear_face">Wear this face</string>
+    <string name="send_to">Send to %1$s</string>
+    <string-array name="face_names">
+        <item>Happy</item><item>Sleepy</item><item>Excited</item><item>Love</item><item>Worried</item><item>Winking</item>
+        <item>Blinking</item><item>Talking</item><item>Thinking</item><item>Laughing</item><item>Crying</item><item>Hungry</item>
+        <item>Eating</item><item>Dancing</item><item>Shy</item><item>Angry</item><item>Dizzy</item><item>Surprised</item>
+        <item>Bored</item><item>Proud</item><item>Determined</item><item>Scared</item><item>Blushing</item><item>Tongue out</item>
+        <item>Starry-eyed</item><item>Confused</item><item>Yawning</item><item>Celebrating</item><item>Missing you</item><item>Cool</item>
+        <item>Glasses</item><item>Cigar</item><item>Pipe</item><item>Monocle</item><item>Eye patch</item><item>Moustache</item>
+    </string-array>
+
+    <!-- my reo / settings -->
+    <string name="edit_names_cd">Edit names</string>
+    <string name="demo_pet_version">Demo pet · %1$s</string>
+    <string name="paired_with">Paired with %1$s</string>
+    <string name="settings_offline_hint">Pet settings can be changed while your pet is connected. Open App Pair on your pet to connect.</string>
+    <string name="sec_personality">Personality</string>
+    <string name="style">Style</string>
+    <string name="style_girl">Girl · with a bow</string>
+    <string name="style_boy">Boy · bow tie and tuft</string>
+    <string name="relationship">Relationship</string>
+    <string name="two_parts">%1$s · %2$s</string>
+    <string name="sec_alerts">Alerts and feel</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_sub">Buzz for messages and taps</string>
+    <string name="pet_sounds">Pet sounds</string>
+    <string name="pet_sounds_sub">Chimes, chirps and game tunes</string>
+    <string name="msg_alerts">Message alerts</string>
+    <string name="msg_alerts_sub">When off, messages arrive silently</string>
+    <string name="wake_pickup">Wake when picked up</string>
+    <string name="wake_pickup_sub">Lift your pet to see its face</string>
+    <string name="sec_screen">Screen</string>
+    <string name="brightness">Brightness</string>
+    <string name="brightness_sub">5 levels, as on the pet</string>
+    <string name="brightness_capped">Limited by %1$s</string>
+    <string name="sec_power_updates">Power and updates</string>
+    <string name="power_mode">Power mode</string>
+    <string name="power_mode_auto">%1$s (auto saver)</string>
+    <string name="sw_update">Software update</string>
+    <string name="upd_available">Update %1$s available</string>
+    <string name="up_to_date_ver">Up to date · %1$s</string>
+    <string name="set_clock">Set the clock</string>
+    <string name="set_clock_sub">Uses your phone\'s time. It is also set each time you connect.</string>
+    <string name="chip_new">New</string>
+    <string name="sec_app">App</string>
+    <string name="language">Language</string>
+    <string name="app_sounds">App sounds</string>
+    <string name="app_sounds_sub">Chimes and celebrations</string>
+    <string name="tap_sounds">Tap sounds</string>
+    <string name="tap_sounds_sub">A soft click on every tap</string>
+    <string name="haptics">Haptics</string>
+    <string name="haptics_sub">Gentle vibrations as you use the app</string>
+    <string name="theme">Theme</string>
+    <string name="theme_auto">Auto</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="screen_colour">Screen colour in the app</string>
+    <string name="screen_colour_sub">Match your pet\'s display</string>
+    <string name="tint_blue">Ice blue</string>
+    <string name="tint_white">White</string>
+    <string name="tint_duo">Yellow and blue</string>
+    <string name="sec_more">More</string>
+    <string name="about_pet">About this pet</string>
+    <string name="about_pet_sub">Model, software, battery and pairing</string>
+    <string name="help">Help and care</string>
+    <string name="help_sub">Pairing, charging, battery safety and FAQ</string>
+    <string name="developer">Developer</string>
+    <string name="developer_sub">Developer mode, your own builds, protocol log</string>
+    <string name="connect_real">Connect my real Pocket Reo</string>
+    <string name="connect_another">Connect another pet</string>
+    <string name="forget_pet">Forget this pet</string>
+    <string name="forget_pet_sub">Removes it from the app</string>
+    <string name="forget_title">Forget this pet?</string>
+    <string name="forget_body">The app will stop connecting to it. To also remove the pairing from your phone, open Bluetooth settings and tap Forget.</string>
+    <string name="forget">Forget</string>
+    <string name="rel_dialog_title">You and your pair are…</string>
+    <string name="rel_dialog_note">Both pets update the next time they meet.</string>
+    <string name="names">Names</string>
+    <string name="field_your_pet">Your pet</string>
+    <string name="field_your_pair">Your pair</string>
+
+    <!-- pet colour -->
+    <string name="pet_colour">Your pet\'s colour</string>
+    <string name="pet_colour_sub">The app\'s colours match your Pocket Reo</string>
+    <string name="setup_colour">What colour is your Reo?</string>
+    <string name="match_phone">Match my phone\'s colours</string>
+    <string name="match_phone_sub">Use your wallpaper colours instead (Android 12 and newer)</string>
+    <string name="col_blush">Blush pink</string>
+    <string name="col_lavender">Lavender</string>
+    <string name="col_sky">Sky blue</string>
+    <string name="col_mint">Mint</string>
+    <string name="col_peach">Peach</string>
+    <string name="col_cherry">Cherry red</string>
+    <string name="col_cloud">Cloud white</string>
+    <string name="col_midnight">Midnight black</string>
+
+    <!-- language -->
+    <string name="language_title">Language</string>
+    <string name="language_system">Phone\'s language</string>
+    <string name="language_note">This changes the app only. Your pet\'s own screen stays in English.</string>
+
+    <!-- power -->
+    <string name="power_title">Power</string>
+    <string name="running_in">Running in %1$s</string>
+    <string name="auto_saver_active">Auto saver is on because the battery is low</string>
+    <string name="choose_mode">Choose a mode</string>
+    <string name="pm_normal_days">About 2 days · 1.5 to 2.5 days</string>
+    <string name="pm_saver_days">About 3.7 days · 2.1 to 4.8 days</string>
+    <string name="pm_deep_days">About 11 days · 7.5 to 13.6 days</string>
+    <string name="pm_normal_detail">Checks for messages every 3 seconds · screen stays on 10 seconds · full brightness</string>
+    <string name="pm_saver_detail">Checks every 6 seconds · screen stays on 8 seconds · medium brightness</string>
+    <string name="pm_deep_detail">Checks every 20 seconds, so messages take about 10 seconds · screen stays on 5 seconds · low brightness</string>
+    <string name="feat_anim">Animated face</string>
+    <string name="feat_games">Games</string>
+    <string name="feat_autoplay">Auto-play with your pair</string>
+    <string name="feat_wake">Wake when picked up</string>
+    <string name="feat_tap_sounds">Tap sounds</string>
+    <string name="feat_always">Messages, faces, clock and battery always work.</string>
+    <string name="always_on_title">Always on (developer)</string>
+    <string name="always_on_body">Never sleeps. For bench testing: about half a day of battery.</string>
+    <string name="sec_automatic">Automatic</string>
+    <string name="auto_saver">Auto saver</string>
+    <string name="auto_saver_sub" formatted="false">Battery saver at 20%, Deep saver at 10%, and back to your choice on the charger</string>
+    <string name="power_footnote">Battery life figures come from a power model of the Pocket Reo hardware, not from measurements. Real life depends on how often you play and send messages.</string>
+
+    <!-- update -->
+    <string name="upd_title">Software update</string>
+    <string name="checking_updates">Checking for updates…</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="up_to_date">Your pet is up to date</string>
+    <string name="up_to_date_body">Version %1$s. Checked just now.</string>
+    <string name="check_again">Check again</string>
+    <string name="pkg_title">Pocket Reo %1$s</string>
+    <string name="pkg_size">%1$s MB · %2$s</string>
+    <string name="source_bundled">included with the app</string>
+    <string name="source_file">from a file</string>
+    <string name="source_server">from %1$s</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="notes_3_2_0">Reo One app support: live status, power modes and messages from your phone. Faster connection after App Pair. Stability improvements.</string>
+    <string name="notes_file">Installed from a file (developer)</string>
+    <string name="signed_ok">Signed by Pocket Reo</string>
+    <string name="signed_bad">Not officially signed</string>
+    <string name="pkg_ok">Download intact</string>
+    <string name="pkg_bad">Download damaged</string>
+    <string name="before_start">Before we start</string>
+    <string name="rule_connected">Your pet is connected</string>
+    <string name="rule_connected_fix">Open App Pair on your pet</string>
+    <string name="rule_idle">Your pet isn\'t busy</string>
+    <string name="rule_idle_fix">Wait for the message to finish sending</string>
+    <string name="rule_switch">The switch is ON</string>
+    <string name="rule_switch_fix">Slide your pet\'s switch to ON</string>
+    <string name="rule_charger">The charger is connected</string>
+    <string name="rule_charger_fix">Plug your pet into a charger</string>
+    <string name="rule_battery" formatted="false">Battery is at least 50%</string>
+    <string name="rule_battery_fix">It is at %1$d%% now. Charge it a little longer.</string>
+    <string name="rule_fits">This update suits your pet</string>
+    <string name="rollback_note">Your pet keeps its old software until the new one has been checked and has run for 8 seconds. If anything goes wrong, it goes back to the old software by itself.</string>
+    <string name="update_now">Update now</string>
+    <string name="ph_preparing">Checking the signature…</string>
+    <string name="ph_sending">Sending to your pet</string>
+    <string name="ph_verifying">Your pet is checking the update…</string>
+    <string name="ph_restarting">Installing and restarting…</string>
+    <string name="progress_line">%1$d of %2$d KB · %3$d KB/s</string>
+    <string name="eta">%1$d s left</string>
+    <string name="restart_line">Your pet is restarting with the new version</string>
+    <string name="keep_close">Keep your phone close and the charger plugged in</string>
+    <string name="resumed">Resumed %1$d times after a short break</string>
+    <string name="safe_note">Unplugging the charger or switching the pet off stops the update safely. Nothing changes until the very end.</string>
+    <string name="cancel_update">Cancel update</string>
+    <string name="all_done">All done!</string>
+    <string name="now_on">Your pet now has %1$s.</string>
+    <string name="done_confirm">Your pet is restarting. Open App Pair on your pet once more so the app can confirm the new version.</string>
+    <string name="upd_stopped">The update stopped</string>
+    <string name="err_bad_frame">The update file is damaged. Download it again.</string>
+    <string name="err_bad_magic">This isn\'t a Pocket Reo update file.</string>
+    <string name="err_wrong_hw">This update is for a different Pocket Reo model.</string>
+    <string name="err_bad_sig">This update isn\'t signed by Pocket Reo, so it was refused for your safety.</string>
+    <string name="err_key">Updates you sign yourself need developer mode and an enrolled key.</string>
+    <string name="err_downgrade">Your pet already has this version or a newer one.</string>
+    <string name="err_too_old">Install the previous update first, then this one.</string>
+    <string name="err_too_big">This update doesn\'t fit in your pet\'s memory.</string>
+    <string name="err_low_battery" formatted="false">Charge your pet to at least 50% and try again.</string>
+    <string name="err_not_charging">Plug your pet into a charger. Updates run only while it is charging.</string>
+    <string name="err_switch_off">Slide your pet\'s switch to ON.</string>
+    <string name="err_busy">Finish the game or message on your pet first.</string>
+    <string name="err_not_auth">Pair this phone again from Settings → App Pair on the pet.</string>
+    <string name="err_no_space">Your pet couldn\'t make room for the update.</string>
+    <string name="err_out_of_order">Continuing from where the pet left off.</string>
+    <string name="err_write">Your pet couldn\'t save the update. Try again.</string>
+    <string name="err_hash">The update arrived damaged and was discarded. Your pet is unchanged.</string>
+    <string name="err_install">The update couldn\'t be installed. Your pet is unchanged.</string>
+    <string name="err_timeout">The connection stalled. Keep your phone close and try again.</string>
+    <string name="err_aborted">Update cancelled. Your pet is unchanged.</string>
+    <string name="err_charger_removed">The charger was unplugged, so the update stopped safely.</string>
+    <string name="err_size">The update size didn\'t match. Your pet is unchanged.</string>
+    <string name="err_not_started">The update didn\'t start.</string>
+
+    <!-- developer -->
+    <string name="dev_intro_title">For makers and tinkerers</string>
+    <string name="dev_intro_body">Developer mode lets your pet accept software you build and sign yourself, with the same safety rules: charger connected, battery at 50% or more, a checked download and automatic rollback. The setting is stored on the pet.</string>
+    <string name="sec_on_pet">On your pet</string>
+    <string name="dev_mode">Developer mode</string>
+    <string name="dev_mode_on_sub">On · allows older versions too</string>
+    <string name="dev_mode_off_sub">Off · only official, newer updates</string>
+    <string name="dev_key">Developer key</string>
+    <string name="dev_key_enrolled">Enrolled</string>
+    <string name="dev_key_none">Not enrolled</string>
+    <string name="dev_enrol_title">Enrol your public key</string>
+    <string name="dev_enrol_body">Create one on your computer with tools/ota_keygen.py --dev yourname. Then load developer_public.bin or paste its 130 hexadecimal characters.</string>
+    <string name="dev_load_file">Load file</string>
+    <string name="dev_enrol">Enrol</string>
+    <string name="sec_own_builds">Your own builds</string>
+    <string name="dev_install_file">Install an update from a file</string>
+    <string name="dev_install_file_sub">Pick a signed .reo package, then open Software update</string>
+    <string name="protocol_log">Protocol log</string>
+    <string name="protocol_log_sub">Every message the app and pet exchange</string>
+    <string name="sec_update_server">Update server</string>
+    <string name="dev_server_body">Where the app looks for update.json. If it can\'t be reached, the update included with the app is offered.</string>
+    <string name="sec_dev_limits">What developer mode can\'t do</string>
+    <string name="dev_limits_body">It can\'t lock or unlock USB flashing. The pet always accepts a USB flash; locking that needs permanent factory security settings.</string>
+    <string name="dev_confirm_title">Turn on developer mode?</string>
+    <string name="dev_confirm_body">Your pet will accept updates signed with a key you enrol, and older versions. Only do this if you build your own software. You can turn it off at any time.</string>
+    <string name="turn_on">Turn on</string>
+    <string name="dev_key_file_bad">A developer key file is 65 bytes long (developer_public.bin).</string>
+    <string name="server_saved">Update server saved</string>
+
+    <!-- about -->
+    <string name="about_title">About this pet</string>
+    <string name="about_tagline">A keychain pet for two</string>
+    <string name="sec_device">Device</string>
+    <string name="info_model">Model</string>
+    <string name="info_software">Software</string>
+    <string name="info_hw_version">Hardware version</string>
+    <string name="info_bt_address">Bluetooth address</string>
+    <string name="sec_inside">What\'s inside</string>
+    <string name="info_display">Display</string>
+    <string name="info_display_v">Crisp OLED screen</string>
+    <string name="info_battery">Battery</string>
+    <string name="info_battery_v">Rechargeable, USB-C charging</string>
+    <string name="info_connect">Connections</string>
+    <string name="info_connect_v">Bluetooth to your phone, its own radio to your pair</string>
+    <string name="info_sensors">Sensors</string>
+    <string name="info_sensors_v">Motion and touch</string>
+    <string name="info_updates">Updates</string>
+    <string name="info_updates_v">Safe updates with automatic rollback</string>
+    <string name="sec_status">Status</string>
+    <string name="info_charging">Charging</string>
+    <string name="not_charging">Not charging</string>
+    <string name="info_messages_on_pet">Messages on the pet</string>
+    <string name="sec_pairing">Pairing</string>
+    <string name="info_since">Since</string>
+    <string name="info_games">Games</string>
+    <string name="games_won_lost">Won %1$d · Lost %2$d</string>
+    <string name="not_paired_yet">Not yet. Shake both pets close together to pair them.</string>
+    <string name="sec_legal">Legal and developer</string>
+    <string name="info_certification">Certification</string>
+    <string name="cert_pending">In progress</string>
+    <string name="info_dev_mode">Developer mode</string>
+    <string name="sec_app_info">Reo One app</string>
+    <string name="info_version">Version</string>
+    <string name="info_open_source">Open-source</string>
+    <string name="info_open_source_v">AndroidX and Jetpack Compose (Apache 2.0), Nunito and Noto fonts (SIL OFL 1.1), U8g2 fonts (BSD)</string>
+    <string name="about_footer">Made with care for people who miss each other.</string>
+    <string name="demo_pet">Demo pet</string>
+    <string name="none">None</string>
+
+    <!-- help -->
+    <string name="help_title">Help and care</string>
+    <string name="h_connect_t">Connecting your pet to this phone</string>
+    <string name="h_connect_b">1. Slide the switch ON and tap your pet to wake it.\n2. Hold to open the Menu, then choose Settings → App Pair.\n3. In Reo One, open My Reo → Connect, choose your pet and type the 6-digit code shown on its screen.\n\nWhile you use the app, the pet stays connected. It disconnects 30 seconds after you stop, so it can sleep and save power.</string>
+    <string name="h_pair_t">Pairing two pets</string>
+    <string name="h_pair_b">Hold both pets close together and shake them gently. They pair over their own radio, with no phone needed, and remember each other. Then choose a relationship: Friends, Siblings, Couple or Rivals.</string>
+    <string name="h_msg_t">How messages travel</string>
+    <string name="h_msg_b">Your phone sends the message to your pet over Bluetooth, and your pet passes it to your pair\'s pet over their own radio. Messages can be up to 22 English letters, numbers or punctuation marks. A sleeping pet wakes every few seconds to listen: in Normal a message usually arrives within a few seconds, and in Deep saver it can take up to 20 seconds. If the other pet doesn\'t answer within about 22 seconds, you\'ll see “Not delivered”. Your pet keeps its last 8 messages, and the app keeps the whole conversation.</string>
+    <string name="h_charge_t">Charging and battery care</string>
+    <string name="h_charge_b" formatted="false">Charge through the pet\'s USB-C port with a phone charger. If you switch it OFF while charging, it shows a charging screen, like a switched-off phone. Charge it when it reaches about 20%. Don\'t leave it in a hot car or in direct sunlight. If it ever gets hot, swells or smells unusual, unplug it, stop using it and contact the seller.</string>
+    <string name="h_battery_t">Making the battery last</string>
+    <string name="h_battery_b">Normal lasts about 2 days, Battery saver 3 to 4 days and Deep saver up to about 10 days. Auto saver moves to a saver mode at 20% and 10%, and goes back to your choice when you plug in the charger.</string>
+    <string name="h_update_t">Software updates</string>
+    <string name="h_update_b" formatted="false">Updates come through this app. For safety, your pet updates only when its switch is ON, it is on the charger and it is at least 50% charged. Every update is signed and checked twice. If anything goes wrong, your pet goes back to the previous version by itself.</string>
+    <string name="h_nfc_t">Tap-to-share sticker</string>
+    <string name="h_nfc_b">Your pet has an NFC sticker inside. Choose a link in My Reo → Tap-to-share sticker, and any NFC phone that taps your pet opens it, with no app needed. The sticker is protected with a key, so only you can change it. Keep the key safe: you need it to change the link from a new phone.</string>
+    <string name="h_trouble_t">Something isn\'t working</string>
+    <string name="h_trouble_b">Pet not found: open App Pair again and keep the pet within a metre of your phone.\nCode not accepted: in your phone\'s Bluetooth settings, forget “Pocket Reo”, then connect again.\nTouch doesn\'t respond: check that the switch is ON. Touch is turned off when the switch is OFF.\nMessages not delivered: the other pet may be switched off, out of range or out of battery.</string>
+    <string name="h_safety_t">Warranty and safety</string>
+    <string name="h_safety_b">Pocket Reo has a lithium battery and small parts, so it is not for children under 14. Keep it away from water. Warranty terms come from the seller you bought it from, so keep your order details.</string>
+
+    <!-- connect -->
+    <string name="connect_title">Connect your pet</string>
+    <string name="no_ble_title">This phone has no Bluetooth LE</string>
+    <string name="no_ble_body">Reo One needs Bluetooth LE to talk to a Pocket Reo. You can still use the demo pet.</string>
+    <string name="allow_bt_title">Allow Bluetooth</string>
+    <string name="allow_bt_body">Reo One uses Bluetooth only to find and talk to your pet. It never uses it to find your location.</string>
+    <string name="allow">Allow</string>
+    <string name="bt_off_title">Turn on Bluetooth</string>
+    <string name="bt_off_body">Bluetooth is turned off on this phone.</string>
+    <string name="open_bt_settings">Open Bluetooth settings</string>
+    <string name="looking_for_pet">Looking for your pet…</string>
+    <plurals name="found_pets">
+        <item quantity="one">Found %1$d pet</item>
+        <item quantity="other">Found %1$d pets</item>
+    </plurals>
+    <string name="sig_close">very close</string>
+    <string name="sig_near">nearby</string>
+    <string name="sig_far">far away</string>
+    <string name="paired_before">paired before</string>
+    <string name="on_your_pet_steps">On your Pocket Reo</string>
+    <string name="step_1">Slide the switch ON and tap the pet to wake it</string>
+    <string name="step_2">Hold to open the Menu, then choose Settings → App Pair</string>
+    <string name="step_3">A 6-digit code appears. Choose your pet here, then type the code when your phone asks</string>
+    <string name="pair_window_note">The window stays open for 60 seconds. Your phone and pet pair securely, so only your phone can change your pet.</string>
+    <string name="use_demo_instead">Use the demo pet instead</string>
+    <string name="ph_connecting">Connecting</string>
+    <string name="ph_pairing">Pairing securely</string>
+    <string name="ph_reading">Reading your pet</string>
+    <string name="ph_connected">Connected!</string>
+    <string name="couldnt_connect">Couldn\'t connect</string>
+    <string name="d_enter_code">Type the code shown on your pet</string>
+    <string name="d_pair_failed">Pairing didn\'t finish. On the pet, open Settings → App Pair, then try again.</string>
+    <string name="d_not_reo">This isn\'t a Pocket Reo</string>
+    <string name="d_reconnect">Open App Pair on your pet to reconnect</string>
+    <string name="d_restarting">Your pet is restarting with the new software</string>
+    <string name="d_setting_up">Setting up</string>
+
+    <!-- demo controls -->
+    <string name="demo_title">Demo controls</string>
+    <string name="demo_body">Do what you would do by hand with a real Pocket Reo. The app reacts exactly as it would to the real thing.</string>
+    <string name="demo_your_pet">Your pet</string>
+    <string name="demo_charger">Charger plugged in</string>
+    <string name="demo_charger_sub">USB-C cable in the pet</string>
+    <string name="demo_switch">Slide switch ON</string>
+    <string name="demo_switch_sub">OFF with the charger in shows the charging screen</string>
+    <string name="demo_battery">Battery %1$d%%</string>
+    <string name="demo_pair_pet">Your pair\'s pet</string>
+    <string name="demo_pair_awake">Their pet is awake</string>
+    <string name="demo_pair_awake_sub">When off, it is asleep or out of range and messages aren\'t delivered</string>
+    <string name="demo_make_send">Make them send…</string>
+    <string name="demo_a_face">A face</string>
+    <string name="demo_win">Win a game</string>
+
+    <!-- notices -->
+    <string name="n_unreachable">Couldn\'t reach your pet. Open App Pair on it and try again.</string>
+    <string name="n_relation">Your pair\'s pet will update too</string>
+    <string name="n_clock">Clock set from your phone</string>
+    <string name="n_dev_on">Developer mode is on</string>
+    <string name="n_dev_off">Developer mode is off</string>
+    <string name="n_key_enrolled">Developer key enrolled on your pet</string>
+    <string name="n_key_removed">Developer key removed</string>
+    <string name="n_not_reo_file">That file isn\'t a Pocket Reo update (.reo)</string>
+    <string name="n_not_delivered">Not delivered. Your pair\'s pet may be off or out of range.</string>
+    <string name="send_ok">Sent to your pet</string>
+    <string name="send_err_unpaired">Your pet isn\'t paired with anyone yet</string>
+    <string name="send_err_radio">Your pet\'s radio isn\'t available</string>
+    <string name="send_err_busy">Your pet is still sending the last message</string>
+    <string name="send_err_bad">That message can\'t be sent</string>
+
+    <!-- NFC sticker -->
+    <string name="nfc_title">Tap-to-share sticker</string>
+    <string name="nfc_sub">Choose what opens when a phone taps your pet</string>
+    <string name="nfc_intro">Your pet has an NFC sticker inside. Save a link to it and any NFC phone that taps your pet opens that link, with no app needed.</string>
+    <string name="nfc_what">What should open?</string>
+    <string name="nk_website">Website</string>
+    <string name="nk_instagram">Instagram</string>
+    <string name="nk_youtube">YouTube</string>
+    <string name="nk_x">X</string>
+    <string name="nk_linkedin">LinkedIn</string>
+    <string name="nk_snapchat">Snapchat</string>
+    <string name="nk_whatsapp">WhatsApp</string>
+    <string name="nk_phone">Phone call</string>
+    <string name="nk_upi">UPI payment</string>
+    <string name="nf_website">Website address</string>
+    <string name="nf_username">Username</string>
+    <string name="nf_phone">Mobile number</string>
+    <string name="nf_upi">UPI ID</string>
+    <string name="nf_upi_name">Name shown for payment (optional)</string>
+    <string name="nh_phone">10-digit number, or with a country code like +1</string>
+    <string name="nh_upi">For example: name@okaxis</string>
+    <string name="nb_empty">Please fill this in</string>
+    <string name="nb_url">That doesn\'t look like a website address</string>
+    <string name="nb_user">Use letters, numbers, dots, dashes or underscores</string>
+    <string name="nb_phone">Enter a 10-digit mobile number, or a full number with a country code</string>
+    <string name="nb_upi">A UPI ID looks like name@bank</string>
+    <string name="nb_long">That link is too long for the sticker</string>
+    <string name="nfc_opens">Opens</string>
+    <string name="nfc_test">Try it on this phone</string>
+    <string name="nfc_write">Save to sticker</string>
+    <string name="nfc_tap_now">Hold the back of your phone against your pet</string>
+    <string name="nfc_tap_body">Keep it still until you feel a buzz. The NFC area is usually near the camera.</string>
+    <string name="nfc_writing">Saving…</string>
+    <string name="nfc_done">Saved to your pet\'s sticker</string>
+    <string name="nfc_done_body">Any NFC phone that taps your pet will now open this link.</string>
+    <string name="nfc_key_title">Your sticker key</string>
+    <string name="nfc_key_body">Only this key can change the link. Write it down and keep it safe. You need it to change the link from a new phone.</string>
+    <string name="nfc_key_copy">Copy key</string>
+    <string name="nfc_key_copied">Key copied</string>
+    <string name="nfc_enter_key">I have a sticker key</string>
+    <string name="nfc_enter_key_body">Enter the 12-character key you saved when the sticker was first set up.</string>
+    <string name="nfc_key_field">Sticker key</string>
+    <string name="nfc_current">Saved on the sticker now</string>
+    <string name="nfc_nothing_yet">Nothing saved yet</string>
+    <string name="nfc_off">NFC is turned off. Turn it on in your phone\'s settings.</string>
+    <string name="nfc_open_settings">Open NFC settings</string>
+    <string name="nfc_none">This phone doesn\'t have NFC, so it can\'t write to the sticker. Phones with NFC can still tap your pet to open its link.</string>
+    <string name="nfc_e_not_ntag">That isn\'t a Pocket Reo sticker. Tap the back of your pet.</string>
+    <string name="nfc_e_locked">This sticker is permanently locked and can\'t be changed.</string>
+    <string name="nfc_e_wrong_key">This sticker is protected by a different key. Enter the key you saved.</string>
+    <string name="nfc_e_small">That link doesn\'t fit on this sticker.</string>
+    <string name="nfc_e_lost">Your phone moved away too soon. Hold it still and try again.</string>
+    <string name="nfc_e_failed">Saving didn\'t work. Hold your phone still and try again.</string>
+    <string name="nfc_upi_note">UPI links open payment apps on Android phones. iPhones may not open them.</string>
+    <string name="nfc_cancel">Stop</string>
 </resources>

@@ -14,6 +14,10 @@ enum class Sound(val res: Int) {
     PetLose(R.raw.pet_lose), PetTap(R.raw.pet_tap), PetWake(R.raw.pet_wake), PetPat(R.raw.pet_pat), PetLow(R.raw.pet_low),
     Tap(R.raw.ui_tap), Toggle(R.raw.ui_toggle), Whoosh(R.raw.ui_whoosh), Pop(R.raw.ui_pop), Heart(R.raw.ui_heart),
     Success(R.raw.ui_success), Error(R.raw.ui_error), Sparkle(R.raw.ui_sparkle), Fanfare(R.raw.ui_fanfare), Connect(R.raw.ui_connect),
+    SheetOpen(R.raw.ui_sheet_open), SheetClose(R.raw.ui_sheet_close), ToggleOn(R.raw.ui_toggle_on), ToggleOff(R.raw.ui_toggle_off),
+    Swipe(R.raw.ui_swipe), Receive(R.raw.ui_receive), Refresh(R.raw.ui_refresh), Tick(R.raw.ui_tick), Magic(R.raw.ui_magic),
+    Love(R.raw.ui_love), NfcReady(R.raw.nfc_ready), NfcSuccess(R.raw.nfc_success), PetGiggle(R.raw.pet_giggle),
+    PetPat2(R.raw.pet_pat2), PetPat3(R.raw.pet_pat3),
 }
 
 enum class Haptic { Tick, Click, Heavy, Success, Error, Heartbeat }
@@ -27,10 +31,13 @@ class Sfx(ctx: Context) {
     private val vib: Vibrator? = if (Build.VERSION.SDK_INT >= 31) (ctx.getSystemService(VibratorManager::class.java))?.defaultVibrator
         else @Suppress("DEPRECATION") ctx.getSystemService(Vibrator::class.java)
     var soundOn = true
+    /** Soft taps on every button are off by default (many people find them annoying). */
+    var tapsOn = false
     var hapticsOn = true
 
     fun play(s: Sound, volume: Float = 0.8f, rate: Float = 1f) {
         if (!soundOn) return
+        if (!tapsOn && (s == Sound.Tap || s == Sound.Tick || s == Sound.Swipe)) return
         ids[s]?.let { pool.play(it, volume, volume, 1, 0, rate) }
     }
 
@@ -49,5 +56,7 @@ class Sfx(ctx: Context) {
     }
 
     fun both(s: Sound, h: Haptic) { play(s); buzz(h) }
+    /** A pat on the pet: one of three chirps, and sometimes a giggle. */
+    fun pat() { play(listOf(Sound.PetPat, Sound.PetPat2, Sound.PetPat3, Sound.PetPat, Sound.PetGiggle).random()); buzz(Haptic.Heartbeat) }
     fun release() = pool.release()
 }
