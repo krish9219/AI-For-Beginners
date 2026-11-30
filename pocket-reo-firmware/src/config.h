@@ -30,10 +30,26 @@
   #define REO_SCL_PIN 7
   #define REO_BATTERY_PIN 0
 #endif
-#define REO_MOTION_PIN 3
+#define REO_MOTION_PIN 3   // MPU6050 INT: unused (the firmware polls). v3.1 soft power reuses GPIO 3 for the slide switch
 #define REO_TOUCH_PIN 4
 #define REO_BUZZER_PIN 5
 #define REO_MOTOR_PIN 10
+
+// ---- v3.1 soft power switch (phone-like OFF) -------------------------------
+// The slide switch no longer cuts the pet's power. It is READ by the firmware: OFF never boots,
+// so charging with the switch OFF behaves like a switched-off phone (charge screen, no boot).
+//   GPIO 3  slide switch: 100 kOhm to GND, switch connects it to 3V3.  HIGH = ON
+//   GPIO 1  USB 5 V sense: TP4056 IN+ -- 100 kOhm -- GPIO 1 -- 180 kOhm -- GND.  HIGH = USB present
+// Build with -DREO_HARD_SWITCH for the v3.0 wiring (switch in series with TP4056 OUT+, no sensing).
+#ifndef REO_HARD_SWITCH
+  #define REO_SWITCH_PIN 3
+  #define REO_VBUS_PIN 1
+#endif
+constexpr float REO_CHARGE_OFFSET_V = 0.08f;   // [assumption] battery reads this much high while charging
+constexpr float REO_FULL_V = 4.17f;            // at/above this for 3 readings, with USB: "Full"
+constexpr float REO_FULL_CLEAR_V = 4.10f;
+constexpr uint32_t REO_OFF_CHARGE_SCREEN_MS = 8000;   // how long the OFF + USB charge screen is shown
+constexpr uint32_t REO_OFF_WATCH_S = 20;       // OFF + USB: wake this often to notice unplugging
 
 // ---- battery --------------------------------------------------------------
 // BAT+ (after the slide switch) -- 100k -- GPIO0 -- 100k -- GND. Halves the
@@ -61,10 +77,20 @@ constexpr uint32_t REO_MENU_HOLD_MS = 2000;      // hold to open Menu / go back
 
 // ---- power saver (deep-sleep duty cycle) ----------------------------------
 constexpr uint32_t REO_SLEEP_AFTER_MS = 10000;   // idle time with screen off before sleeping
-constexpr uint32_t REO_LISTEN_PERIOD_S = 3;      // wake this often to listen / check motion
+constexpr uint32_t REO_LISTEN_PERIOD_S = 6;      // wake this often to listen / check motion (v3.0 was 3: see docs/BATTERY_LIFE.md)
 constexpr uint32_t REO_LISTEN_WINDOW_MS = 220;   // radio listen window per wake
 constexpr uint32_t REO_MSG_BURST_MS = REO_LISTEN_PERIOD_S * 1000 + 1600;   // sender repeats longer than one sleep period
 constexpr float REO_WAKE_MOTION_G = 0.25f;       // pickup threshold seen at a listen wake
+
+// ---- firmware identity (compared by the OTA updater) -----------------------
+constexpr uint32_t REO_FW_VERSION = 0x00030100;   // 0x00MMmmpp = 3.1.0
+#define REO_FW_VERSION_STR "3.1.0"
+
+constexpr char REO_OTA_SERVICE[] = "da7e1300-4ee7-49b0-a913-29a94b245e10";
+constexpr char REO_OTA_CTRL[]    = "da7e1301-4ee7-49b0-a913-29a94b245e10";   // write: BEGIN/END/ABORT, notify: status
+constexpr char REO_OTA_DATA[]    = "da7e1302-4ee7-49b0-a913-29a94b245e10";   // write (no response): seq + payload
+constexpr char REO_OTA_INFO[]    = "da7e1303-4ee7-49b0-a913-29a94b245e10";   // read: version, battery, charger, flags
+constexpr char REO_OTA_DEV[]     = "da7e1304-4ee7-49b0-a913-29a94b245e10";   // write: developer mode + developer key
 
 constexpr char REO_SETTINGS_SERVICE[] = "da7e1200-4ee7-49b0-a913-29a94b245e10";
 constexpr char REO_SETTINGS_VALUE[]   = "da7e1201-4ee7-49b0-a913-29a94b245e10";

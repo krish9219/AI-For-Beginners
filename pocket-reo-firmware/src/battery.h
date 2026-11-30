@@ -16,6 +16,7 @@ inline bool bursting = false;
 inline uint32_t nextAt = 0, sampleAt = 0;
 inline uint8_t tries = 0;
 inline float lastPinMv = 0.0f;
+inline uint32_t measurements = 0;   // completed measurements since boot
 inline bool newLowFlag = false;    // set when the battery just crossed into low
 
 inline float volts() { return f.volts; }
@@ -66,6 +67,7 @@ inline void tick(uint32_t now) {
     bool newly = false;
     const bool ok = f.update(lastPinMv/1000.0f*REO_BATT_DIVIDER, &newly);
     newLowFlag = newly;
+    ++measurements;
     Serial.printf("Reo: battery pin %.0f mV -> %.2f V %u%%%s\n", lastPinMv, f.volts, f.pct, ok ? "" : " (spike rejected)");
 }
 

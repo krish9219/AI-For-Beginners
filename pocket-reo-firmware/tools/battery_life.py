@@ -25,7 +25,7 @@ I_IMU_AWAKE = 4.0        # [A] MPU-6050 with gyros left on while awake (not sour
 BOARD = {"best": 0.06, "typical": 0.15, "worst": 0.40}   # mA  [A, bounded by those reports]
 BOOT_S = {"best": 0.15, "typical": 0.25, "worst": 0.40}  # s awake per peek before the radio listens  [A: MEASURE THIS]
 LISTEN_S = 0.22          # [S] firmware constant REO_LISTEN_WINDOW_MS
-PERIOD_S = 3.0           # [S] firmware constant REO_LISTEN_PERIOD_S
+PERIOD_S = 6.0           # [S] firmware constant REO_LISTEN_PERIOD_S (v3.1 default; v3.0 was 3 s)
 
 def floor(case):
     return I_DEEP + I_MPU_CYCLE + I_TTP + I_OLED_SLEEP + I_DIVIDER + BOARD[case]

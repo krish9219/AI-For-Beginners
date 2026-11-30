@@ -1,97 +1,114 @@
-# Pocket Reo v3.0 — wiring, power switch and parts
+# Pocket Reo v3.1 — wiring, soft power switch and parts
 
 Board: **ESP32-C3 SuperMini**. Everything runs at 3.3 V. The battery goes to the **TP4056 BAT pins only**.
 
-## Pin map (v3.0)
+## What changed from v3.0, and why
+
+You asked for the pet to behave like a phone: **switched OFF + charger plugged in must show the charging state and must NOT turn on.**
+A switch that cuts the pet's power cannot do that (nothing is left running to draw a screen), so in v3.1 the slide switch is a
+**soft power switch**: the pet stays powered through the TP4056 at all times, *reads* the switch, and a USB-sense wire tells it a charger is in.
+
+| Switch | USB | What happens |
+|---|---|---|
+| OFF | not plugged | deep sleep, touch dead, screen dark |
+| OFF | **plugged in** | **charge screen for ~8 s** (battery, % and Charging / Fully charged), then screen off. **Does not boot.** Touch is dead |
+| ON | not plugged | normal pet (Saver mode) |
+| ON | plugged in | normal pet, charging bolt on Home, Battery page says Charging / Fully charged |
+| ON → OFF while running | any | sleepy face for ~1 s, then powers down |
+| OFF → ON | any | boots, hello face |
+
+**Trade-off:** OFF is now a phone-style "off", not a disconnected battery. The chip, MPU, touch module, battery divider and the
+board's regulator still draw a little. My estimate is **about 0.1–0.45 mA → roughly 1.5–6 months** from full to flat (plus the cell's own
+self-discharge), not the zero of a hard switch. See `docs/BATTERY_LIFE.md`. For long storage or shipping, disconnect the battery lead
+(or build the hard-switch variant, below).
+
+## Pin map (v3.1)
 
 | GPIO | Connects to | Notes |
 |---|---|---|
-| **6** | OLED SDA + MPU6050 SDA | shared I2C bus (OLED 0x3C, MPU 0x68) — *moved from GPIO 0* |
-| **7** | OLED SCL + MPU6050 SCL | *moved from GPIO 1* |
-| **0** | battery divider midpoint | ADC1 pin, no boot role — *moved from GPIO 2* |
-| 3 | MPU6050 INT | optional (firmware polls) |
-| 4 | TTP223 OUT | tap / wake from deep sleep (RTC pin); keep the 10 k pull-down |
-| 5 | 1 kΩ → 2N2222 base → buzzer | passive piezo, never direct from the pin |
-| 10 | 1 kΩ → 2N2222 base → vibration motor | with 1N4007 flyback across the motor |
-| 1 | free | |
-| **2** | **leave unconnected** | strapping pin, no internal pull-up; the old divider held it at 1.5–2.1 V |
-| 8 | 10 kΩ → 3V3 | BOOT pull-up |
-| 9 | BOOT button | leave alone |
+| 6 | OLED SDA + MPU6050 SDA | shared I2C (OLED 0x3C, MPU 0x68) |
+| 7 | OLED SCL + MPU6050 SCL | |
+| 0 | battery divider midpoint | ADC1, no boot role |
+| **1** | **USB 5 V sense** | TP4056 IN+ —100 kΩ— GPIO 1 —**180 kΩ**— GND (≈ 3.2 V at 5 V; wakes the pet from deep sleep) |
+| **3** | **slide switch** | 100 kΩ to GND; switch connects it to 3V3. **HIGH = ON**. (Was the unused MPU INT: do not wire MPU INT) |
+| 4 | TTP223 OUT | tap / wake (RTC pin); keep the 10 k pull-down |
+| 5 | 1 kΩ → 2N2222 base → buzzer | passive piezo, never direct |
+| 10 | 1 kΩ → 2N2222 base → vibration motor | 1N4007 flyback across the motor |
+| 2 | **leave unconnected** | strapping pin, no internal pull-up |
+| 8 / 9 | 10 kΩ pull-up on 8 / BOOT | leave alone |
+| 20 / 21 | free (UART0 on the no-CDC test build) | candidates for I2S audio later |
 
-Why the change: GPIO 2 must read HIGH at reset, but the v2.9 battery divider held it at 1.5–2.1 V. I2C can run on any
-pins, so it moved to the free GPIO 6/7 and the divider uses ADC1 pin GPIO 0. Build `pocket-reo-legacy-pins` to keep the old wiring.
-
-## Power path with the slide switch
+## Power path
 
 ```
-USB-C ──► TP4056 IN
-          TP4056 B+ ───── Battery +          (charging path: untouched by the switch)
-          TP4056 B− ───── Battery −
-          TP4056 OUT+ ──► [ SLIDE SWITCH ] ──► SuperMini 5V pin
-          TP4056 OUT− ───────────────────────► SuperMini GND
+USB-C ──► TP4056 IN ───────────────── also ──[100k]──┬── GPIO 1          (USB sense)
+                                                     └──[180k]── GND
+          TP4056 B+/B− ── Battery                    (charging path)
+          TP4056 OUT+ ───────────────────────────► SuperMini 5V pin       (always connected: NO switch in this line)
+          TP4056 OUT− ───────────────────────────► SuperMini GND
+
+SuperMini 3V3 ──[ slide switch ]──┬── GPIO 3
+                                  └──[100k]── GND
 ```
 
-* Use a small **SPDT slide switch wired as on/off** (common → TP4056 OUT+, one throw → SuperMini 5V; leave the other throw open).
-  Typical parts: SS12D00-type or MSK-12C02, about ₹5–20.
-* **OFF** = the pet is completely unpowered (no sleep current at all), so it is also the switch for storage and shipping.
-  The clock resets after a real power-off ("Time needs setting"); pairing and settings stay in flash.
-* The switch only interrupts OUT+. The battery stays connected to the charger, so **USB charging still works while the switch is off**.
-* **Touch pad:** the TTP223 is powered from the board's 3V3, which is *after* the switch. Switch OFF = the touch pad is dead and nothing
-  responds; switch ON = touch works. Pairing therefore needs **both** pets switched ON (then shake both and agree on the relationship).
-* ⚠ Do not plug USB into the **SuperMini's own USB-C port** while the switch is OFF: that port powers the board directly and bypasses the switch.
-  Charge through the TP4056's USB port; use the SuperMini's port only for flashing, with the switch ON.
-* ⚠ Do not wire the load to B+/B−: that bypasses the board's protection chip.
-* ⚠ Sources disagree on whether a TP4056 module can power a load *and* charge at the same time. Before you rely on it,
-  check with a meter on your board: with USB plugged in and the switch ON, the 5V pin should stay ≈ battery voltage and the
-  battery should still charge (CHRG LED on).
+* The slide switch carries **no power**, only a logic level: any small SPDT/SPST slide switch works.
+* ⚠ Do not plug USB into the SuperMini's own USB-C port while the TP4056 is also connected to a charger. Charge through the TP4056's port;
+  use the SuperMini's port only for flashing the first time (new partition table) or recovering a bricked unit.
+* ⚠ Sources disagree on whether a TP4056 module can power a load and charge at the same time. Check on your board with a meter (CHRG LED on,
+  5V pin ≈ battery voltage while charging).
+* The **charging state** is inferred from USB present + battery voltage (the TP4056's charge LED pins are not wired). The percent shown while
+  charging is approximate (a ~0.08 V charging offset is removed; capped at 99 until "Fully charged"). Optional exactness: wire the CHRG pin through a
+  divider and call `ChargeLogic::Tracker::update(..., chrg)`.
 
 ## Battery divider (GPIO 0)
 
 ```
-Switch output (5V pin net) ──[100 kΩ]──┬──[100 kΩ]── GND
+TP4056 OUT+ (battery rail) ──[100 kΩ]──┬──[100 kΩ]── GND
                                        ├── GPIO 0
-                                       └──[100 nF]── GND   (right at the pin)
+                                       └──[100 nF]── GND   (right at the pin: required)
 ```
 
-Take the top of the divider from the **switched** side so the divider draws nothing when the switch is off.
-4.2 V → 2.1 V at the pin. The firmware reads millivolts with the chip's factory ADC calibration (`analogReadMilliVolts`).
-The 100 nF capacitor is **not optional** with a 50 kΩ divider: the ADC needs it to settle.
+The divider now sits on the always-on rail, so it draws ~18 µA permanently (3.7 V ÷ 200 kΩ). 4.2 V → 2.1 V at the pin. The firmware reads
+millivolts with the chip's factory ADC calibration.
 
-## Motor and buzzer drivers
+## Motor and buzzer drivers (unchanged)
 
 ```
-GPIO 10 ──[1 kΩ]──┬── 2N2222 base           GPIO 5 ──[1 kΩ]──┬── 2N2222 base
-                  └──[100 kΩ]── GND                          └──[100 kΩ]── GND
+GPIO 10 ──[1 kΩ]──┬── 2N2222 base            GPIO 5 ──[1 kΩ]──┬── 2N2222 base
+                  └──[100 kΩ]── GND                           └──[100 kΩ]── GND
 3V3 ── motor + ── motor − ── 2N2222 collector;  emitter → GND;  1N4007 across the motor (stripe to +)
 3V3 ── buzzer + ── buzzer − ── 2N2222 collector;  emitter → GND
 ```
 
-The 100 kΩ pull-downs keep each transistor off while the pin is floating at power-up. During deep sleep the firmware
-also holds both pins LOW.
-
-## Bill of materials (changes from v2.9 in bold)
+## Bill of materials (changes from v3.0 in bold)
 
 | Qty | Part | Note |
 |---|---|---|
 | 1 | ESP32-C3 SuperMini | |
 | 1 | OLED 128×64 SSD1306, I2C | 0.96", 0x3C |
-| 1 | MPU-6050 | 0x68, AD0 → GND |
-| 1 | TTP223 touch module | with 10 kΩ pull-down on OUT |
+| 1 | MPU-6050 | 0x68, AD0 → GND; INT not used |
+| 1 | TTP223 touch module | 10 kΩ pull-down on OUT |
 | 1 | TP4056 board **with protection (DW01)**, USB-C | |
 | 1 | LiPo 3.7 V 600 mAh | to B+/B− only |
-| **1** | **SPDT mini slide switch** | **new: on/off** |
+| 1 | SPDT mini slide switch | **now a logic input, not in the power line** |
+| **1 + 1** | **100 kΩ + 180 kΩ resistors** | **USB-sense divider** |
+| **1** | **100 kΩ resistor** | **switch pull-down on GPIO 3** |
 | 1 | Coin vibration motor 10 mm + 1N4007 | |
-| 1 | Passive piezo buzzer 12 mm | passive, not active |
-| 2 | 2N2222 + 2 × 1 kΩ | motor and buzzer drivers |
-| **2** | **100 kΩ resistor** | **new: transistor-base pull-downs** |
-| 2 | 100 kΩ resistor (1 %) | battery divider |
-| **1** | **100 nF ceramic capacitor** | **new: ADC pin filter (was "optional")** |
+| 1 | Passive piezo buzzer 12 mm | |
+| 2 | 2N2222 + 2 × 1 kΩ + 2 × 100 kΩ | motor and buzzer drivers |
+| 2 | 100 kΩ (1 %) | battery divider |
+| 1 | 100 nF ceramic capacitor | ADC pin filter |
 | 1 | 10 kΩ resistor | GPIO 8 pull-up |
-| 1 | NTAG215 sticker | passive NFC, no wires |
+| 1 | NTAG215 sticker | passive NFC |
 
-## Bring-up order (first power-up)
+## Hard-switch alternative (v3.0 wiring)
 
-1. Wire the power path **without** the SuperMini connected. With a meter: OUT+ (switch ON) ≈ battery voltage, USB in → CHRG LED lights.
-2. Connect the SuperMini, flash `PocketReo-v3.0-pocket-reo-merged.bin` (see README). Face should appear within ~2 s.
-3. Battery page: compare the shown volts with a meter on the battery. They should agree within ~0.05 V.
-4. Slide the switch off/on: the pet reboots into the boot face.
+Slide switch in series with TP4056 OUT+ → 5V pin (true zero drain when OFF, but the pet cannot show charging while OFF, cannot sense the
+charger, so **no OTA**). Build `pio run -e pocket-reo-hardswitch`.
+
+## Bring-up order
+
+1. Wire the power path with the SuperMini disconnected. Meter: OUT+ ≈ battery voltage; USB in → CHRG LED on; GPIO 1 divider ≈ 3.2 V with USB.
+2. Flash `release/PocketReo-v3.1-pocket-reo-merged.bin` over USB (first time; new partition table).
+3. Switch OFF, plug the charger: you should see the charge screen and **no boot**. Unplug: screen stays dark.
+4. Switch ON: hello face. Battery page: compare the volts with a meter (±0.05 V).

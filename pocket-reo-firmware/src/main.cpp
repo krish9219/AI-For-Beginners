@@ -10,6 +10,8 @@
 #include <esp_timer.h>
 #include <esp_task_wdt.h>
 #include <esp_sleep.h>
+#include <esp_ota_ops.h>
+#include <Update.h>
 #include <driver/gpio.h>
 #include <sys/time.h>
 #include <freertos/FreeRTOS.h>
@@ -25,6 +27,14 @@
 #include "messages.h"
 #include "ui_msg.h"
 #include "msg_engine.h"
+#include "charge_logic.h"
+#include "ui_power.h"
+#include "ota_core.h"
+#include "ota_crypto.h"
+#include "ota_pubkey.h"
+
+// Keep a freshly installed image on probation until it has run healthily for 8 s (see otaTick).
+extern "C" bool verifyRollbackLater() { return true; }
 
 namespace {
 using Games::due;
@@ -62,11 +72,28 @@ struct Config {
     uint8_t powerAlways = 0;     // 0 = Saver (deep-sleep duty cycle), 1 = always on
     uint8_t msgQuiet = 0;        // 1 = incoming messages arrive silently
     uint16_t crc = 0;
-    uint16_t pad = 0;
+    uint8_t devMode = 0;         // 1 = developer mode (set from the phone app): accepts developer-signed updates
+    uint8_t pad8 = 0;
 };
 static_assert(sizeof(Config) == 60, "Config layout changed: bump VERSION");
 Config cfg;
 Msg::Inbox inbox;   // sent + received messages (persisted in flash)
+ChargeLogic::Tracker chargeTracker;   // USB / charging state (updated from the battery readings)
+
+#ifdef REO_HARD_SWITCH
+inline bool switchOn() { return true; }      // v3.0 wiring: the switch cuts power, nothing to read
+inline bool usbPresent() { return false; }
+inline bool stableLevel(int) { return false; }
+#else
+inline bool switchOn() { return digitalRead(REO_SWITCH_PIN) == HIGH; }
+inline bool usbPresent() { return digitalRead(REO_VBUS_PIN) == HIGH; }
+// Two reads 5 ms apart that must agree (contact bounce, a plug being inserted).
+bool stableLevel(int pin) {
+    bool a = digitalRead(pin) == HIGH;
+    for (int i = 0; i < 3; ++i) { delay(5); const bool b = digitalRead(pin) == HIGH; if (b == a) return a; a = b; }
+    return a;
+}
+#endif
 Preferences prefs;
 bool flashOK = false, dirty = false;
 uint32_t dirtyAt = 0;
@@ -76,7 +103,7 @@ enum Screen : uint8_t {
     Settings, Gender, MotorSetting, SoundSetting, LightSetting, AppPair, PairDay,
     ConfirmUnpair, PairScan, PairPicker, Invite, Game,
     MotionSetting, PowerSetting, MsgAlertSetting,
-    MsgMenu, MsgPick, MsgCompose, MsgFace, MsgInbox, MsgView, MsgSending
+    MsgMenu, MsgPick, MsgCompose, MsgFace, MsgInbox, MsgView, MsgSending, Updating
 };
 Screen screen = Home;
 int cursor = 0, clockField = 0;
@@ -128,7 +155,7 @@ uint16_t crc16(const uint8_t *p, size_t n) {
 
 void saveConfig() {
     if (!dirty || !flashOK) return;
-    cfg.pad = 0; cfg.crc = 0; cfg.crc = crc16(reinterpret_cast<const uint8_t *>(&cfg), sizeof cfg);
+    cfg.pad8 = 0; cfg.crc = 0; cfg.crc = crc16(reinterpret_cast<const uint8_t *>(&cfg), sizeof cfg);
     if (prefs.putBytes("config",&cfg,sizeof cfg) == sizeof cfg) dirty = false;
     else { Serial.println("Reo: config save failed"); dirtyAt = millis(); }
 }
@@ -951,6 +978,8 @@ bool validWrite(const AppFrame &f) {
         (!(m & 32) || (clock >= CLOCK_MIN && clock <= CLOCK_MAX));
 }
 
+void otaAbortOnDisconnect();   // defined with the OTA code below
+
 class AppServerCallbacks : public NimBLEServerCallbacks {
     void onConnect(NimBLEServer *s, ble_gap_conn_desc *desc) override {
         bool allow;
@@ -962,6 +991,7 @@ class AppServerCallbacks : public NimBLEServerCallbacks {
     }
 
     void onDisconnect(NimBLEServer *, ble_gap_conn_desc *desc) override {
+        otaAbortOnDisconnect();
         portENTER_CRITICAL(&appMux);
         if (appHandle == desc->conn_handle) appHandle = 0xffff;
         portEXIT_CRITICAL(&appMux);
@@ -1015,10 +1045,192 @@ class AppValueCallbacks : public NimBLECharacteristicCallbacks {
 AppServerCallbacks appCallbacks;
 AppValueCallbacks valueCallbacks;
 
+// ---------------------------------------------------------------- over-the-air update (phone -> pet over BLE)
+// The pet never needs the internet or Wi-Fi credentials: the phone app downloads a signed package and streams it.
+// Rules (core logic is unit-tested on a PC, see ota_core.h): authorised bond, idle, switch ON, charger connected,
+// battery >= 50 %, vendor (or developer-mode) signature, hash checked before install, automatic rollback.
+struct FlashSink {
+    bool begin(size_t n) { return Update.begin(n,U_FLASH); }
+    bool write(const uint8_t *p, size_t n) { return Update.write(const_cast<uint8_t *>(p),n) == n; }
+    bool finish() { return Update.end(false) && !Update.hasError(); }
+    void abort() { Update.abort(); }
+};
+FlashSink otaSink;
+Ota::Sha256 otaSha;
+Ota::EcdsaVerifier otaVerifier;
+Ota::Receiver<FlashSink,Ota::Sha256,Ota::EcdsaVerifier> otaRx(otaSink,otaSha,otaVerifier);
+SemaphoreHandle_t otaMux = nullptr;
+NimBLECharacteristic *otaCtrl = nullptr;
+uint8_t devKey[65];
+bool devKeyEnrolled = false;
+uint32_t otaLastDataAt = 0, otaRebootAt = 0;
+volatile uint8_t devCmd = 0, devArg = 0;       // deferred developer-mode requests (handled in loop, not in the BLE task)
+uint8_t devKeyNew[65];
+Ota::Err otaLastError = Ota::Ok;
+bool rollbackMarked = false;
+
+bool bleAuthorized(ble_gap_conn_desc *d) {
+    return d->sec_state.encrypted && d->sec_state.authenticated && d->sec_state.bonded &&
+           appWindow && d->conn_handle == appHandle;
+}
+
+bool otaIdle() {
+    return !active && !invited && !wave && !msgEngine.out.active && screen != Game && screen != PairScan &&
+           screen != PairPicker && screen != Invite;
+}
+
+Ota::Env otaEnv(bool authorized) {
+    Ota::Env e;
+    e.batteryPct = Battery::pct();
+    e.usb = usbPresent();
+    e.switchOn = switchOn();
+    e.idle = otaIdle();
+    e.authorized = authorized;
+    e.devMode = cfg.devMode != 0;
+    e.devKeyEnrolled = devKeyEnrolled;
+    e.currentVersion = REO_FW_VERSION;
+    const esp_partition_t *next = esp_ota_get_next_update_partition(nullptr);
+    e.maxSize = next ? next->size : 0;
+    return e;
+}
+
+void notifyOta(uint8_t evt, uint8_t err, uint32_t value) {
+    if (!otaCtrl) return;
+    uint8_t b[6] = {evt,err};
+    Ota::wr32(b+2,value);
+    otaCtrl->setValue(b,sizeof b);
+    otaCtrl->notify();
+}
+
+class OtaCtrlCallbacks : public NimBLECharacteristicCallbacks {
+    void onWrite(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
+        const auto v = c->getValue();
+        const uint8_t *p = reinterpret_cast<const uint8_t *>(v.data());
+        const size_t n = v.size();
+        if (!n) return;
+        const bool auth = bleAuthorized(desc);
+        xSemaphoreTake(otaMux,portMAX_DELAY);
+        switch (p[0]) {
+            case 0x01: {   // BEGIN: manifest + signature
+                otaVerifier.vendorKey = REO_VENDOR_PUBKEY;
+                otaVerifier.devKey = devKeyEnrolled ? devKey : nullptr;
+                const Ota::Err e = otaRx.begin(p+1,n-1,otaEnv(auth));
+                otaLastError = e;
+                if (e == Ota::Ok) otaLastDataAt = millis();
+                notifyOta(0x81,e,0);
+                break;
+            }
+            case 0x02: {   // END: verify hash, install
+                const Ota::Err e = auth ? otaRx.end() : Ota::NotAuthorized;
+                otaLastError = e;
+                if (e == Ota::Ok) otaRebootAt = millis() + 2500;
+                notifyOta(0x83,e,0);
+                break;
+            }
+            case 0x03: otaRx.abort(Ota::Aborted); otaLastError = Ota::Aborted; notifyOta(0x83,Ota::Aborted,0); break;
+        }
+        xSemaphoreGive(otaMux);
+    }
+};
+
+class OtaDataCallbacks : public NimBLECharacteristicCallbacks {
+    void onWrite(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
+        if (!bleAuthorized(desc)) return;
+        const auto v = c->getValue();
+        xSemaphoreTake(otaMux,portMAX_DELAY);
+        const Ota::Err e = otaRx.data(reinterpret_cast<const uint8_t *>(v.data()),v.size());
+        if (e == Ota::Ok) {
+            otaLastDataAt = millis();
+            if ((otaRx.nextSeq & 63) == 0) notifyOta(0x82,Ota::Ok,otaRx.received);   // progress every ~15 KB
+        } else if (e == Ota::OutOfOrder) {
+            notifyOta(0x84,e,otaRx.nextSeq);                                            // tells the phone where to resume
+        } else if (e != Ota::NotStarted) {
+            otaLastError = e; notifyOta(0x83,e,0);
+        }
+        xSemaphoreGive(otaMux);
+    }
+};
+
+class OtaInfoCallbacks : public NimBLECharacteristicCallbacks {
+    void onRead(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
+        uint8_t b[14] = {};
+        const Ota::Env e = otaEnv(bleAuthorized(desc));
+        Ota::wr32(b,REO_FW_VERSION);
+        b[4] = Ota::HW_REV; b[5] = e.batteryPct;
+        b[6] = (e.usb ? 1 : 0) | (e.switchOn ? 2 : 0) | (e.devMode ? 4 : 0) | (devKeyEnrolled ? 8 : 0) | (e.idle ? 16 : 0) |
+               (Ota::preconditions(e) == Ota::Ok ? 32 : 0);
+        Ota::wr32(b+7,e.maxSize);
+        b[11] = otaLastError;
+        c->setValue(b,sizeof b);
+    }
+};
+
+class OtaDevCallbacks : public NimBLECharacteristicCallbacks {
+    void onWrite(NimBLECharacteristic *c, ble_gap_conn_desc *desc) override {
+        if (!bleAuthorized(desc)) return;
+        const auto v = c->getValue();
+        const uint8_t *p = reinterpret_cast<const uint8_t *>(v.data());
+        if (v.size() == 2 && p[0] == 0x10) { devArg = p[1] ? 1 : 0; devCmd = 0x10; }               // developer mode on/off
+        else if (v.size() == 66 && p[0] == 0x11 && p[1] == 0x04) { memcpy(devKeyNew,p+1,65); devCmd = 0x11; }   // enrol key
+        else if (v.size() == 1 && p[0] == 0x12) devCmd = 0x12;                                      // forget key
+    }
+};
+OtaCtrlCallbacks otaCtrlCallbacks;
+OtaDataCallbacks otaDataCallbacks;
+OtaInfoCallbacks otaInfoCallbacks;
+OtaDevCallbacks otaDevCallbacks;
+
+bool otaBusy() { return otaRx.state == decltype(otaRx)::Receiving; }
+
+void otaAbortOnDisconnect() {
+    if (!otaMux) return;
+    xSemaphoreTake(otaMux,portMAX_DELAY);
+    if (otaBusy()) { otaRx.abort(Ota::Aborted); otaLastError = Ota::Aborted; }
+    xSemaphoreGive(otaMux);
+}
+
+// Runs in loop(): developer-mode requests, charger / timeout watchdogs, the Updating screen, the reboot.
+void otaTick(uint32_t now) {
+    if (devCmd) {
+        const uint8_t cmd = devCmd; devCmd = 0;
+        if (cmd == 0x10) { cfg.devMode = devArg; changed(); Serial.printf("Reo: developer mode %s\n",cfg.devMode ? "ON" : "OFF"); }
+        else if (cmd == 0x11 && cfg.devMode) {
+            memcpy(devKey,devKeyNew,65); devKeyEnrolled = true;
+            if (flashOK) prefs.putBytes("devkey",devKey,sizeof devKey);
+            Serial.println("Reo: developer key enrolled");
+        } else if (cmd == 0x12) {
+            devKeyEnrolled = false; if (flashOK) prefs.remove("devkey");
+            Serial.println("Reo: developer key removed");
+        }
+    }
+    if (!otaMux) return;
+    xSemaphoreTake(otaMux,portMAX_DELAY);
+    if (otaBusy()) {
+        appUntil = now + APP_MS;                    // keep the BLE window open while a transfer runs
+        litAt = lastInteract = now;
+        if (!usbPresent()) { otaRx.abort(Ota::ChargerRemoved); otaLastError = Ota::ChargerRemoved; notifyOta(0x83,Ota::ChargerRemoved,0); }
+        else if (due(now,otaLastDataAt + 20000)) { otaRx.abort(Ota::Timeout); otaLastError = Ota::Timeout; notifyOta(0x83,Ota::Timeout,0); }
+        else if (screen != Updating) { wake(now); screen = Updating; cursor = 0; }
+    } else if (screen == Updating && !otaRebootAt) {
+        screen = Home; cursor = 0;
+        if (otaLastError != Ota::Ok) show(Ota::errText(otaLastError),now);
+    }
+    xSemaphoreGive(otaMux);
+    if (otaRebootAt) {
+        screen = Updating; litAt = now; wake(now);
+        if (due(now,otaRebootAt)) { Serial.println("Reo: update installed, restarting into the new firmware"); Serial.flush(); ESP.restart(); }
+    }
+    if (!rollbackMarked && now > 8000) {            // the new image proved itself for 8 s: cancel the automatic rollback
+        rollbackMarked = true;
+        if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) Serial.println("Reo: new firmware confirmed (rollback cancelled)");
+    }
+}
+
 bool openApp(uint32_t now) {
     if (!appQueue) { show("BLE queue unavailable",now); return false; }
     if (!bleServer) {
         NimBLEDevice::init("Pocket Reo");
+        NimBLEDevice::setMTU(247);   // 244-byte payloads: ~20-50 kB/s on a phone link
         // Require LE Secure Connections, not authenticated legacy pairing.
         ble_hs_cfg.sm_sc = 1;
         ble_hs_cfg.sm_mitm = 1;
@@ -1034,6 +1246,21 @@ bool openApp(uint32_t now) {
             NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN);
         bleValue->setCallbacks(&valueCallbacks);
         service->start();
+        // Update service: authenticated, encrypted writes only (same passkey bond as the settings service)
+        auto *otaSvc = bleServer->createService(REO_OTA_SERVICE);
+        otaCtrl = otaSvc->createCharacteristic(REO_OTA_CTRL,
+            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN | NIMBLE_PROPERTY::NOTIFY);
+        otaCtrl->setCallbacks(&otaCtrlCallbacks);
+        auto *otaData = otaSvc->createCharacteristic(REO_OTA_DATA,
+            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN);
+        otaData->setCallbacks(&otaDataCallbacks);
+        auto *otaInfo = otaSvc->createCharacteristic(REO_OTA_INFO,
+            NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::READ_AUTHEN);
+        otaInfo->setCallbacks(&otaInfoCallbacks);
+        auto *otaDev = otaSvc->createCharacteristic(REO_OTA_DEV,
+            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN);
+        otaDev->setCallbacks(&otaDevCallbacks);
+        otaSvc->start();
         NimBLEDevice::getAdvertising()->addServiceUUID(REO_SETTINGS_SERVICE);
         NimBLEDevice::getAdvertising()->setScanResponse(true);
     }
@@ -1535,6 +1762,8 @@ void displayTick(uint32_t now) {
                                  Battery::low() ? 4 : cfg.face;
             Faces::panda(oled,face,cfg.girl,now);
             if (inbox.unread() > 0 && ((now/600) & 1)) UiMsg::envelope(oled,115,56);
+            if (chargeTracker.s == ChargeLogic::Charging && ((now/800) & 1)) UiPower::bolt(oled,2,52);
+            else if (chargeTracker.s == ChargeLogic::Full) UiPower::bolt(oled,2,52);
             break;
         }
         case Menu: menuDraw("Pocket Reo",rootMenu,6,"Tilt / knock / hold 2s"); break;
@@ -1573,6 +1802,7 @@ void displayTick(uint32_t now) {
             break;
         }
         case MsgSending: UiMsg::sending(oled,msgEngine.out.text,now); break;
+        case Updating: UiPower::updateScreen(oled,otaRx.progressPct(),otaRebootAt != 0,now); break;
         case MotionSetting: {
             const char *const options[] = {"Off","On"}; menuDraw("Wake on pick-up",options,2); break;
         }
@@ -1585,9 +1815,13 @@ void displayTick(uint32_t now) {
         case Battery: {
             // FIXED: real measured battery, via GPIO 2 + 100k/100k divider.
             line(10,"Battery");
-            snprintf(buf,sizeof buf,"%u%%  %.2f V",Battery::pct(),Battery::volts());
+            if (cfg.devMode) oled.drawStr(104,10,"DEV");
+            snprintf(buf,sizeof buf,"%s%u%%  %.2f V",chargeTracker.s == ChargeLogic::Charging ? "~" : "",
+                     ChargeLogic::displayPercent(chargeTracker.s,Battery::volts()),Battery::volts());
             line(31,buf);
-            line(46,Battery::low() ? "Low! Charge soon" : "OK");
+            line(46,chargeTracker.s == ChargeLogic::Charging ? "Charging..." :
+                    chargeTracker.s == ChargeLogic::Full ? "Fully charged" :
+                    Battery::low() ? "Low! Charge soon" : "OK");
             line(61,Battery::low() ? "Auto-play paused" : "Auto: battery limits");
             break;
         }
@@ -1671,7 +1905,7 @@ void loadConfig() {
         saved.light >= sizeof brightness || saved.relation > 3 ||
         saved.girl > 1 || saved.vibration > 1 || saved.relWriter > 1 ||
         saved.pendingWinner > 2 || saved.sound > 1 || saved.motionWakeOff > 1 ||
-        saved.powerAlways > 1 || saved.msgQuiet > 1) {
+        saved.powerAlways > 1 || saved.msgQuiet > 1 || saved.devMode > 1) {
         Serial.println("Reo: ignoring invalid config record"); return;
     }
     cfg = saved;
@@ -1712,6 +1946,11 @@ void startRadio(bool rssi = true) {
 RTC_DATA_ATTR float rtcG[3] = {0,0,0};
 RTC_DATA_ATTR uint8_t rtcHaveG = 0, rtcMoving = 0, rtcMoveCycles = 0;
 RTC_DATA_ATTR uint32_t rtcCycles = 0;
+RTC_DATA_ATTR uint8_t rtcUsbPrev = 0;   // was USB present at the last peek? (a new plug-in wakes the pet)
+
+uint32_t powerDownAt = 0, swLowSince = 0, lastBattMeasure = 0;
+
+
 
 // A pick-up while asleep = a short burst of motion that then HOLDS STILL (looking at the pet).
 // Continuous motion (walking, a bag) never qualifies, so a pocket does not wake the screen.
@@ -1751,10 +1990,73 @@ bool pickupWhileAsleep() {
     esp_deep_sleep_start();
 }
 
+#ifndef REO_HARD_SWITCH
+// OFF behaves like a switched-off phone: the pet stays in deep sleep and ignores touch. Only the slide
+// switch (ON) and, if nothing is plugged in, a USB plug-in wake it. With USB present it wakes every
+// REO_OFF_WATCH_S to notice the cable being removed (the wake mask holds one polarity, so a falling
+// VBUS cannot wake it). Drain while OFF is NOT zero: roughly the board's sleeping floor (see docs).
+[[noreturn]] void goToOffSleep(bool usb) {
+    Wire.begin(REO_SDA_PIN,REO_SCL_PIN);
+    writeImu(0x6b,0x40);                                       // MPU6050 full sleep
+    if (radioOK) esp_wifi_stop();
+    digitalWrite(REO_MOTOR_PIN,LOW); digitalWrite(REO_BUZZER_PIN,LOW);
+    gpio_hold_en(static_cast<gpio_num_t>(REO_MOTOR_PIN));
+    gpio_hold_en(static_cast<gpio_num_t>(REO_BUZZER_PIN));
+    gpio_deep_sleep_hold_en();
+    rtcUsbPrev = usb ? 1 : 0;
+    if (usb) {
+        esp_deep_sleep_enable_gpio_wakeup(1ULL << REO_SWITCH_PIN, ESP_GPIO_WAKEUP_GPIO_HIGH);
+        esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(REO_OFF_WATCH_S) * 1000000ULL);
+    } else {
+        esp_deep_sleep_enable_gpio_wakeup((1ULL << REO_SWITCH_PIN) | (1ULL << REO_VBUS_PIN), ESP_GPIO_WAKEUP_GPIO_HIGH);
+    }
+    esp_deep_sleep_start();
+}
+
+// Shown for a few seconds when USB is plugged into a switched-OFF pet.
+void showOffChargeScreen() {
+    Battery::begin();
+    Battery::primeFromBoot();
+    Wire.begin(REO_SDA_PIN,REO_SCL_PIN);
+    Wire.setTimeOut(12);
+    delay(20);
+    Wire.beginTransmission(REO_DISPLAY_ADDR);
+    if (Wire.endTransmission() != 0) return;                  // no screen fitted: nothing to show
+    oled.setI2CAddress(REO_DISPLAY_ADDR<<1);
+    oled.setBusClock(400000);
+    oled.begin();
+    oled.setContrast(brightness[cfg.light]);
+    ChargeLogic::Tracker t;
+    for (int i = 0; i < 3; ++i) t.update(true,Battery::volts());
+    const int pct = ChargeLogic::displayPercent(t.s,Battery::volts());
+    const uint32_t t0 = millis();
+    while (millis() - t0 < REO_OFF_CHARGE_SCREEN_MS) {
+        oled.clearBuffer();
+        UiPower::chargeScreen(oled,pct,t.s,millis()-t0);
+        oled.sendBuffer();
+        delay(100);
+        if (!digitalRead(REO_VBUS_PIN)) break;                // cable pulled
+    }
+    oled.setPowerSave(1);
+}
+
+[[noreturn]] void bootOff(esp_sleep_wakeup_cause_t cause) {
+    const bool usb = stableLevel(REO_VBUS_PIN);
+    if (usb && cause != ESP_SLEEP_WAKEUP_TIMER) { loadConfig(); showOffChargeScreen(); }
+    goToOffSleep(usb);
+}
+#endif
+
 // The ~0.5 s peek after a timer wake. Returns true if the pet should finish booting normally
 // (a message arrived, or it was picked up); false means go straight back to sleep.
 bool fastListen() {
     ++rtcCycles;
+#ifndef REO_HARD_SWITCH
+    const bool usb = usbPresent();
+    const bool plugged = usb && !rtcUsbPrev;
+    rtcUsbPrev = usb ? 1 : 0;
+    if (plugged) return true;          // charger just plugged in: wake and show it
+#endif
     Wire.begin(REO_SDA_PIN,REO_SCL_PIN);
     Wire.setTimeOut(12);
     loadConfig();
@@ -1792,6 +2094,11 @@ void setup() {
     setCpuFrequencyMhz(80);   // Wi-Fi/BLE need >= 80 MHz; halves CPU current vs 160
 #ifndef REO_NO_SLEEP
     const esp_sleep_wakeup_cause_t wakeCause = esp_sleep_get_wakeup_cause();
+#ifndef REO_HARD_SWITCH
+    pinMode(REO_SWITCH_PIN,INPUT_PULLDOWN);
+    pinMode(REO_VBUS_PIN,INPUT);
+    if (!stableLevel(REO_SWITCH_PIN)) bootOff(wakeCause);   // OFF: never boot (charge screen if USB is in)
+#endif
     if (wakeCause == ESP_SLEEP_WAKEUP_TIMER && !fastListen()) goToSleep(false);   // nothing to do: back to sleep
 #else
     const esp_sleep_wakeup_cause_t wakeCause = ESP_SLEEP_WAKEUP_UNDEFINED;
@@ -1811,12 +2118,15 @@ void setup() {
     Battery::begin();
     Battery::primeFromBoot();
     Serial.begin(115200);
-    Serial.printf("Reo: boot v3.0, battery %.2f V (%u%%), touch GPIO%d, I2C GPIO%d/%d, battery GPIO%d\n",
+    Serial.printf("Reo: boot v" REO_FW_VERSION_STR ", battery %.2f V (%u%%), touch GPIO%d, I2C GPIO%d/%d, battery GPIO%d\n",
                   Battery::volts(),Battery::pct(),REO_TOUCH_PIN,REO_SDA_PIN,REO_SCL_PIN,REO_BATTERY_PIN);
     if (wakeCause != ESP_SLEEP_WAKEUP_UNDEFINED)
         Serial.printf("Reo: woke from deep sleep (cause %d, %lu listen cycles so far)\n",(int)wakeCause,(unsigned long)rtcCycles);
     loadConfig();
     loadInbox();
+    otaMux = xSemaphoreCreateMutex();
+    if (flashOK && prefs.isKey("devkey") && prefs.getBytesLength("devkey") == sizeof devKey &&
+        prefs.getBytes("devkey",devKey,sizeof devKey) == sizeof devKey) devKeyEnrolled = true;
     appQueue = xQueueCreate(5,sizeof(AppWrite));
     if (!Wire.begin(REO_SDA_PIN,REO_SCL_PIN)) Serial.println("Reo: I2C start failed");
     Wire.setTimeOut(12);
@@ -1852,6 +2162,25 @@ void setup() {
 void loop() {
     esp_task_wdt_reset();
     const uint32_t now = millis();
+#ifndef REO_HARD_SWITCH
+    if (!powerDownAt) {
+        if (!switchOn()) {
+            if (!swLowSince) swLowSince = now;
+            else if (now - swLowSince >= 80 && !otaBusy() && !otaRebootAt) {   // debounced OFF: say goodbye, then power down
+                Serial.println("Reo: slide switch OFF -> powering down");
+                powerDownAt = now + 1200;
+                express(1,now);                                   // sleepy face
+            }
+        } else swLowSince = 0;
+    } else if (due(now,powerDownAt)) {
+        if (switchOn()) { powerDownAt = 0; swLowSince = 0; }      // flipped back in time: stay on
+        else { saveConfig(); saveInbox(true); if (panelOK) oled.setPowerSave(1); goToOffSleep(usbPresent()); }
+    }
+    if (Battery::measurements != lastBattMeasure) {
+        lastBattMeasure = Battery::measurements;
+        chargeTracker.update(usbPresent(),Battery::volts());
+    }
+#endif
     if (!panelOK && due(now, panelRetryAt)) {
         panelRetryAt = now + 3000;
         Wire.beginTransmission(REO_DISPLAY_ADDR);
@@ -1885,6 +2214,7 @@ void loop() {
     appTick(now);
     gameTick(now);
     msgTick(now);
+    otaTick(now);
     motorTick(now);
     soundTick(now);
     displayTick(now);

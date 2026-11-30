@@ -7,6 +7,7 @@ extern "C" {
 #include "u8g2.h"
 }
 #include "ui_msg.h"
+#include "ui_power.h"
 
 struct HostGfx {
     u8g2_t u;
@@ -15,6 +16,7 @@ struct HostGfx {
     void setFont(const uint8_t *f) { u8g2_SetFont(&u, f); }
     void drawStr(int x, int y, const char *s) { u8g2_DrawStr(&u, x, y, s); }
     void drawHLine(int x, int y, int w) { u8g2_DrawHLine(&u, x, y, w); }
+    void drawFrame(int x, int y, int w, int h) { u8g2_DrawFrame(&u, x, y, w, h); }
     void drawBox(int x, int y, int w, int h) { u8g2_DrawBox(&u, x, y, w, h); }
     int getStrWidth(const char *s) { return u8g2_GetStrWidth(&u, s); }
     void setBitmapMode(uint8_t m) { u8g2_SetBitmapMode(&u, m); }
@@ -62,7 +64,14 @@ int main(int argc, char **argv) {
     shot([&] { Faces::panda(g, 0, 0, T); UiMsg::envelope(g, 115, 56); });   // 19 Home with envelope (boy)
     shot([&] { Faces::panda(g, 0, 1, T); UiMsg::envelope(g, 115, 56); });   // 20 Home with envelope (girl)
     shot([&] { Msg::Inbox none; UiMsg::menu(g, 3, none); });                // 21 menu, inbox row, no mail
+    shot([&] { UiPower::chargeScreen(g, 0, ChargeLogic::Charging, 100); });    // 22 charge: empty
+    shot([&] { UiPower::chargeScreen(g, 37, ChargeLogic::Charging, 100); });   // 23 charge: 37 %
+    shot([&] { UiPower::chargeScreen(g, 37, ChargeLogic::Charging, 500); });   // 24 charge: pulse phase
+    shot([&] { UiPower::chargeScreen(g, 88, ChargeLogic::Charging, 100); });   // 25 charge: 88 %
+    shot([&] { UiPower::chargeScreen(g, 100, ChargeLogic::Full, 100); });      // 26 full
+    shot([&] { UiPower::updateScreen(g, 42, false, 100); });                   // 27 updating 42 %
+    shot([&] { UiPower::updateScreen(g, 100, true, 100); });                   // 28 installed
     fclose(out);
-    fprintf(stderr, "rendered 22 screens\n");
+    fprintf(stderr, "rendered 29 screens\n");
     return 0;
 }

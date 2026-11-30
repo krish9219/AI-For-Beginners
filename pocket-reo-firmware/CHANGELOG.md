@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.1
+
+**Wiring changed:** the slide switch is now a *logic input* on GPIO 3 (100 kΩ pull-down, switch to 3V3) and USB 5 V is sensed on GPIO 1
+(100 kΩ / 180 kΩ divider). TP4056 OUT+ goes straight to the 5V pin. MPU INT (GPIO 3) is no longer used. **Partition table changed:** flash over USB once.
+
+### Added
+* Soft power switch: OFF never boots; OFF + USB shows a charge screen (battery, %, Charging / Fully charged) for 8 s; ON/OFF transitions with a sleepy goodbye; touch dead while OFF.
+* Charging state (USB present + voltage) with a tested tracker; Home bolt; Battery page shows Charging / Fully charged (percent while charging is approximate).
+* OTA over BLE (phone-mediated): dual 1.9 MB app slots, signed packages (ECDSA-P256 + SHA-256), preconditions (charger, ≥ 50 %, switch ON, idle, bonded), resume, abort on charger removal / disconnect / 20 s stall, 8 s probation then rollback cancel.
+* Developer mode (BLE, authenticated): accepts developer-key-signed images, allows reinstall/downgrade; DEV tag on the Battery page.
+* Tools: `ota_keygen.py`, `ota_sign.py`, `ota_push.py` (reference client), `pricing.py`, `make_cost_doc.py`, `battery_options.py`, `make_sounds.py`.
+* Tests: `test_charge`, `test_ota` (+ `run_ota_test.sh`, `verify_pkg`).
+
+### Changed
+* Peek period 3 s → **6 s** (paired battery 2.1 → ~3.6 days typical; message delay median 1.4 → 2.8 s).
+* Sleep 10 s after the screen goes off (was 30 s).
+* Hard-switch (v3.0 wiring) kept as `-DREO_HARD_SWITCH` / env `pocket-reo-hardswitch`; it cannot sense USB, so it refuses OTA.
+
+
 ## 3.0 — (this release)
 
 **Breaking:** pairing and flash signature changed (`VERSION` 0x52454F30) and the packet grew (message text), so v3.0 pets do not
