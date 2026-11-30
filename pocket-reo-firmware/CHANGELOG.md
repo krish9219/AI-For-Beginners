@@ -6,6 +6,9 @@
 (100 kΩ / 180 kΩ divider). TP4056 OUT+ goes straight to the 5V pin. MPU INT (GPIO 3) is no longer used. **Partition table changed:** flash over USB once.
 
 ### Added
+* **Three power modes + Auto saver** (`power_modes.h`): Normal (3 s peeks), Battery saver (6 s peeks, dimmer, no auto-play, shorter timeouts), Deep saver (20 s peeks, essentials only: no games, auto-play, pick-up wake, tap sounds or animation; dim still face). Auto saver at 20 % / 10 %, back to your mode on charge. Brightness is capped per mode; the mode in force survives deep sleep and the battery is re-read every ~30 peeks while asleep.
+* **About** screen (7 pages) in Settings: what it is, model / unique ID / firmware / hardware revision / build date, chip / CPU / flash / screen / radio, RAM and storage (active update slot), battery + charge + mode + uptime, pairing details, certification placeholder + developer status.
+* Messages: a sender now keeps trying for 21.6 s (the longest peek period + margin) because it cannot know the partner's mode; it stops at the first ack.
 * Soft power switch: OFF never boots; OFF + USB shows a charge screen (battery, %, Charging / Fully charged) for 8 s; ON/OFF transitions with a sleepy goodbye; touch dead while OFF.
 * Charging state (USB present + voltage) with a tested tracker; Home bolt; Battery page shows Charging / Fully charged (percent while charging is approximate).
 * OTA over BLE (phone-mediated): dual 1.9 MB app slots, signed packages (ECDSA-P256 + SHA-256), preconditions (charger, ≥ 50 %, switch ON, idle, bonded), resume, abort on charger removal / disconnect / 20 s stall, 8 s probation then rollback cancel.
@@ -14,8 +17,9 @@
 * Tests: `test_charge`, `test_ota` (+ `run_ota_test.sh`, `verify_pkg`).
 
 ### Changed
-* Peek period 3 s → **6 s** (paired battery 2.1 → ~3.6 days typical; message delay median 1.4 → 2.8 s).
-* Sleep 10 s after the screen goes off (was 30 s).
+* The radio peek period is now set by the power mode (3 / 6 / 20 s) instead of a single constant; "Always on" is developer-only.
+* Sleep after the screen goes off: 10 / 8 / 4 s by mode (was 30 s).
+* Settings menu is now 13 items, addressed by name (`SettingsItem`) instead of numbers.
 * Hard-switch (v3.0 wiring) kept as `-DREO_HARD_SWITCH` / env `pocket-reo-hardswitch`; it cannot sense USB, so it refuses OTA.
 
 

@@ -60,7 +60,7 @@ static Trial run(double loss, uint32_t seed, uint32_t period, uint32_t ready, ui
     uint32_t stayAwakeFrom = 0xFFFFFFFF;
     if (!receiverAsleep) b.awake = true;
     A.send(Msg::Text, 3, "Thinking of you", 0);
-    for (uint32_t t = 0; t < 8000; ++t) {
+    for (uint32_t t = 0; t < REO_MSG_BURST_MS + 500; ++t) {
         net.now = t;
         A.tick(t);
         // wake schedule: B wakes at (k*period - phase); radio listens [wake+ready, wake+ready+window)
@@ -94,24 +94,27 @@ int main() {
     CHECK(dup == 0);
     printf("awake receiver, 40%% loss: duplicates=%d, never received=%d of 3000\n", dup, lost);
 
-    // 3) sleeping receiver: delivery rate vs radio loss with the shipped timing
-    printf("\nsleeping receiver (period %u s, listen window %u ms, burst %u ms):\n", (unsigned)REO_LISTEN_PERIOD_S, (unsigned)REO_LISTEN_WINDOW_MS, (unsigned)REO_MSG_BURST_MS);
-    printf("  radio loss   delivered   median latency   p95 latency   packets sent\n");
-    const double losses[] = {0.0, 0.05, 0.1, 0.2, 0.3, 0.5};
-    for (double L : losses) {
-        const int N = 4000; int ok = 0; std::vector<uint32_t> lat; long tx = 0;
-        for (int s = 1; s <= N; ++s) {
-            Trial x = run(L, s * 7919u, REO_LISTEN_PERIOD_S * 1000, 150, REO_LISTEN_WINDOW_MS, true);
-            tx += x.txCount; if (x.delivered) { ++ok; lat.push_back(x.ms); }
+    // 3) sleeping receiver in each power mode (the sender cannot know the mode: it always keeps trying REO_MSG_BURST_MS)
+    for (uint32_t periodS : {3u, 6u, (uint32_t)REO_DEEP_PERIOD_S}) {
+        printf("\nreceiver asleep, peek period %u s (Normal 3 / Battery saver 6 / Deep saver 20), listen window %u ms, sender burst %u ms:\n",
+               (unsigned)periodS, (unsigned)REO_LISTEN_WINDOW_MS, (unsigned)REO_MSG_BURST_MS);
+        printf("  radio loss   delivered   median latency   p95 latency   packets sent\n");
+        const double losses[] = {0.0, 0.1, 0.2, 0.3};
+        for (double L : losses) {
+            const int N = 3000; int ok = 0; std::vector<uint32_t> lat; long tx = 0;
+            for (int s = 1; s <= N; ++s) {
+                Trial x = run(L, s * 7919u, periodS * 1000, 150, REO_LISTEN_WINDOW_MS, true);
+                tx += x.txCount; if (x.delivered) { ++ok; lat.push_back(x.ms); }
+            }
+            std::sort(lat.begin(), lat.end());
+            printf("  %5.0f%%      %6.2f%%      %5u ms        %5u ms       %5.1f\n", L * 100, 100.0 * ok / N,
+                   lat.empty() ? 0 : lat[lat.size() / 2], lat.empty() ? 0 : lat[lat.size() * 95 / 100], (double)tx / N);
+            if (L <= 0.1) CHECK(100.0 * ok / N >= 99.0);
+            if (L == 0.0) CHECK(ok == N);
         }
-        std::sort(lat.begin(), lat.end());
-        printf("  %5.0f%%      %6.2f%%      %5u ms        %5u ms       %5.1f\n", L * 100, 100.0 * ok / N,
-               lat.empty() ? 0 : lat[lat.size() / 2], lat.empty() ? 0 : lat[lat.size() * 95 / 100], (double)tx / N);
-        if (L <= 0.1) CHECK(100.0 * ok / N >= 99.0);
-        if (L == 0.0) CHECK(ok == N);
     }
-    // 4) the burst is longer than a whole sleep period, so a clean channel always succeeds
-    CHECK(REO_MSG_BURST_MS > REO_LISTEN_PERIOD_S * 1000 + REO_LISTEN_WINDOW_MS);
+    // 4) the burst is longer than the longest sleep period plus a listen window, so a clean channel always succeeds
+    CHECK(REO_MSG_BURST_MS > REO_DEEP_PERIOD_S * 1000 + REO_LISTEN_WINDOW_MS);
     printf(fails ? "\nMESSAGING SIM FAILED (%d)\n" : "\nmessaging sim: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

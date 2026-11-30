@@ -77,9 +77,12 @@ constexpr uint32_t REO_MENU_HOLD_MS = 2000;      // hold to open Menu / go back
 
 // ---- power saver (deep-sleep duty cycle) ----------------------------------
 constexpr uint32_t REO_SLEEP_AFTER_MS = 10000;   // idle time with screen off before sleeping
-constexpr uint32_t REO_LISTEN_PERIOD_S = 6;      // wake this often to listen / check motion (v3.0 was 3: see docs/BATTERY_LIFE.md)
+// The peek period now comes from the power mode (src/power_modes.h): 3 s Normal, 6 s Battery saver, 20 s Deep saver.
+constexpr uint32_t REO_DEEP_PERIOD_S = 20;       // the longest period (Deep saver)
 constexpr uint32_t REO_LISTEN_WINDOW_MS = 220;   // radio listen window per wake
-constexpr uint32_t REO_MSG_BURST_MS = REO_LISTEN_PERIOD_S * 1000 + 1600;   // sender repeats longer than one sleep period
+// A sender cannot know which mode the other pet is in, so it keeps trying longer than the LONGEST period. It stops at the first ack,
+// so Normal / Saver peers answer within 3-6 s; only an unreachable peer costs the full time.
+constexpr uint32_t REO_MSG_BURST_MS = REO_DEEP_PERIOD_S * 1000 + 1600;
 constexpr float REO_WAKE_MOTION_G = 0.25f;       // pickup threshold seen at a listen wake
 
 // ---- firmware identity (compared by the OTA updater) -----------------------

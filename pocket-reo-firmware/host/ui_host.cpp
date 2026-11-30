@@ -8,6 +8,7 @@ extern "C" {
 }
 #include "ui_msg.h"
 #include "ui_power.h"
+#include "ui_about.h"
 
 struct HostGfx {
     u8g2_t u;
@@ -71,7 +72,19 @@ int main(int argc, char **argv) {
     shot([&] { UiPower::chargeScreen(g, 100, ChargeLogic::Full, 100); });      // 26 full
     shot([&] { UiPower::updateScreen(g, 42, false, 100); });                   // 27 updating 42 %
     shot([&] { UiPower::updateScreen(g, 100, true, 100); });                   // 28 installed
+    UiAbout::Info ab;
+    snprintf(ab.deviceId, sizeof ab.deviceId, "REO-A1B2C3");
+    ab.built = "Nov 30 2026"; snprintf(ab.chip, sizeof ab.chip, "ESP32-C3 rev 4");
+    ab.heapFreeKB = 271; ab.heapTotalKB = 320; ab.appKB = 1060; ab.slotKB = 1920; ab.slot = 'A'; ab.messages = 6;
+    ab.batteryPct = 82; ab.volts = 3.97f; ab.chargeText = "Not charging"; ab.modeName = "Battery saver"; ab.modeAuto = false; ab.uptimeS = 8040;
+    ab.paired = true; ab.relation = "Couple"; snprintf(ab.since, sizeof ab.since, "2026-11-30"); ab.wins = 3; ab.losses = 2;
+    for (int p = 0; p < UiAbout::PAGES; ++p) shot([&] { UiAbout::page(g, p, ab); });        // 29..35 about pages
+    shot([&] { UiAbout::Info u = ab; u.paired = false; u.devMode = true; u.devKey = true; UiAbout::page(g, 5, u); });   // 36 unpaired
+    shot([&] { UiPower::powerModes(g, 0, 3, 0, false); });                                  // 37 power: Normal
+    shot([&] { UiPower::powerModes(g, 1, 3, 0, false); });                                  // 38 power: Battery saver highlighted
+    shot([&] { UiPower::powerModes(g, 2, 3, 2, true); });                                   // 39 power: Deep saver, in force by auto saver
+    shot([&] { UiPower::powerModes(g, 3, 4, 2, false); });                                  // 40 power: Always on (developer)
     fclose(out);
-    fprintf(stderr, "rendered 29 screens\n");
+    fprintf(stderr, "rendered 41 screens\n");
     return 0;
 }

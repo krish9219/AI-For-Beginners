@@ -3,6 +3,7 @@
 // and the small charging bolt on Home. Templated on the display so a PC preview can render it.
 #include <stdio.h>
 #include "charge_logic.h"
+#include "power_modes.h"
 
 namespace UiPower {
 
@@ -48,6 +49,19 @@ template <class G> void updateScreen(G &d, int pct, bool installed, uint32_t now
     d.setFont(u8g2_font_5x7_tr);
     if (installed) d.drawStr(26, 63, "Restarting...");
     else d.drawStr((now / 700) & 1 ? 6 : 6, 63, "Keep charger on. Don't switch off");
+}
+
+// Power-mode picker: three rows visible, ">" on the highlighted one, "*" on the one in force, a one-line description below.
+template <class G> void powerModes(G &d, int cursor, int n, int current, bool autoActive) {
+    d.setFont(u8g2_font_5x7_tr);
+    d.drawStr(1, 9, autoActive ? "Power mode (auto saver)" : "Power mode");
+    for (int i = 0; i < (n < 3 ? n : 3); ++i) {
+        const int k = (cursor + i) % n;
+        d.drawStr(1, 22 + 12 * i, i == 0 ? ">" : " ");
+        d.drawStr(11, 22 + 12 * i, PowerModes::table[k].name);
+        if (k == current) d.drawStr(108, 22 + 12 * i, "*");
+    }
+    d.drawStr(1, 62, PowerModes::table[cursor].blurb);
 }
 
 }  // namespace UiPower

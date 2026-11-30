@@ -32,6 +32,9 @@
 #include "ota_core.h"
 #include "ota_crypto.h"
 #include "ota_pubkey.h"
+#include "power_modes.h"
+#include "ui_about.h"
+constexpr int ABOUT_PAGES = UiAbout::PAGES;
 
 // Keep a freshly installed image on probation until it has run healthily for 8 s (see otaTick).
 extern "C" bool verifyRollbackLater() { return true; }
@@ -46,9 +49,12 @@ constexpr uint8_t broadcast[6] = {255,255,255,255,255,255};
 constexpr const char *relations[] = {"Friends","Siblings","Couple","Rivals"};
 constexpr const char *rootMenu[] = {"Faces","Games","Messages","Clock","Battery","Settings"};
 constexpr const char *settingsMenu[] = {
-    "Gender","Vibration","Sound","Brightness","Motion wake","Power mode","Msg alerts",
-    "App Pair","Pair day","Unpair","Back"
+    "Gender","Vibration","Sound","Brightness","Motion wake","Power mode","Auto saver","Msg alerts",
+    "App Pair","About","Pair day","Unpair","Back"
 };
+enum SettingsItem : uint8_t { SGender, SVibration, SSound, SBrightness, SMotion, SPower, SAutoSaver, SMsgAlert,
+                              SAppPair, SAbout, SPairDay, SUnpair, SBack, SCount };
+static_assert(SCount == sizeof settingsMenu / sizeof settingsMenu[0], "settings items and labels differ");
 constexpr const char *gameMenuItems[] = {
     Games::names[0], Games::names[1], Games::names[2], Games::names[3],
     Games::names[4], Games::names[5], Games::names[6], "Back"
@@ -69,11 +75,11 @@ struct Config {
     uint8_t relWriter = 0, relPending = 0, pendingWinner = 2;
     uint8_t sound = 1;
     uint8_t motionWakeOff = 0;   // 0 = wake the screen on a deliberate pick-up
-    uint8_t powerAlways = 0;     // 0 = Saver (deep-sleep duty cycle), 1 = always on
+    uint8_t powerMode = 0;       // PowerModes::Mode: 0 Normal, 1 Battery saver, 2 Deep saver, 3 Always on (developer)
     uint8_t msgQuiet = 0;        // 1 = incoming messages arrive silently
     uint16_t crc = 0;
     uint8_t devMode = 0;         // 1 = developer mode (set from the phone app): accepts developer-signed updates
-    uint8_t pad8 = 0;
+    uint8_t autoSaverOff = 0;    // 1 = never switch to a saver mode automatically at low battery
 };
 static_assert(sizeof(Config) == 60, "Config layout changed: bump VERSION");
 Config cfg;
@@ -103,7 +109,8 @@ enum Screen : uint8_t {
     Settings, Gender, MotorSetting, SoundSetting, LightSetting, AppPair, PairDay,
     ConfirmUnpair, PairScan, PairPicker, Invite, Game,
     MotionSetting, PowerSetting, MsgAlertSetting,
-    MsgMenu, MsgPick, MsgCompose, MsgFace, MsgInbox, MsgView, MsgSending, Updating
+    MsgMenu, MsgPick, MsgCompose, MsgFace, MsgInbox, MsgView, MsgSending, Updating,
+    AutoSaverSetting, About
 };
 Screen screen = Home;
 int cursor = 0, clockField = 0;
@@ -119,6 +126,19 @@ uint32_t moodUntil = 0;
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(
     U8G2_R0,U8X8_PIN_NONE,REO_SCL_PIN,REO_SDA_PIN);
 bool motorOn = false;
+
+// ---- power mode in force (the user's choice, deepened automatically at low battery) --------------------------------
+PowerModes::Auto autoSaver;
+RTC_DATA_ATTR uint8_t rtcAutoLevel = 0;      // survives deep sleep, so the right peek period is used while napping
+PowerModes::Mode curMode() {
+    PowerModes::Mode u = static_cast<PowerModes::Mode>(cfg.powerMode);
+    if (u == PowerModes::AlwaysOn && !cfg.devMode) u = PowerModes::Normal;   // "Always on" is a developer option
+    return PowerModes::effective(u,autoSaver.level,!cfg.autoSaverOff);
+}
+const PowerModes::Params &mp() { return PowerModes::params(curMode()); }
+void applyContrast() {
+    if (panelOK) oled.setContrast(brightness[PowerModes::brightnessIndex(cfg.light,curMode())]);
+}
 
 bool touchPrev = false;
 uint32_t touchEdgeAt = 0;        // time of the last accepted tap
@@ -155,7 +175,7 @@ uint16_t crc16(const uint8_t *p, size_t n) {
 
 void saveConfig() {
     if (!dirty || !flashOK) return;
-    cfg.pad8 = 0; cfg.crc = 0; cfg.crc = crc16(reinterpret_cast<const uint8_t *>(&cfg), sizeof cfg);
+    cfg.crc = 0; cfg.crc = crc16(reinterpret_cast<const uint8_t *>(&cfg), sizeof cfg);
     if (prefs.putBytes("config",&cfg,sizeof cfg) == sizeof cfg) dirty = false;
     else { Serial.println("Reo: config save failed"); dirtyAt = millis(); }
 }
@@ -215,8 +235,8 @@ void soundTick(uint32_t now) {
     soundNoteUntil = now+n.durMs;
 }
 
-void soundTap()  { if (!soundOn()) return; Serial.println("Reo: sound tap 1200Hz 60ms"); soundEnqueue(1200,60,REO_SOUND_DUTY); }
-void soundWake() { if (!soundOn()) return; Serial.println("Reo: sound wake 880->1320Hz"); soundEnqueue(880,90,REO_SOUND_DUTY); soundEnqueue(1320,120,REO_SOUND_DUTY); }
+void soundTap()  { if (!soundOn() || !mp().feedback) return; Serial.println("Reo: sound tap 1200Hz 60ms"); soundEnqueue(1200,60,REO_SOUND_DUTY); }
+void soundWake() { if (!soundOn() || !mp().feedback) return; Serial.println("Reo: sound wake 880->1320Hz"); soundEnqueue(880,90,REO_SOUND_DUTY); soundEnqueue(1320,120,REO_SOUND_DUTY); }
 void soundLowBattery() {
     if (!soundOn()) return;
     Serial.println("Reo: sound low battery 3x beep");
@@ -248,10 +268,18 @@ void soundSent() {
     if (!soundOn()) return;
     soundEnqueue(1047,60,REO_SOUND_DUTY_SOFT); soundEnqueue(1319,90,REO_SOUND_DUTY_SOFT);
 }
-void soundPat()   { if (!soundOn()) return; Serial.println("Reo: sound pat soft chirp"); soundEnqueue(1000,50,REO_SOUND_DUTY_SOFT); }
-void soundSmack() { if (!soundOn()) return; Serial.println("Reo: sound smack low buzz"); soundEnqueue(180,150,REO_SOUND_DUTY); }
+void soundPat()   { if (!soundOn() || !mp().feedback) return; Serial.println("Reo: sound pat soft chirp"); soundEnqueue(1000,50,REO_SOUND_DUTY_SOFT); }
+void soundSmack() { if (!soundOn() || !mp().feedback) return; Serial.println("Reo: sound smack low buzz"); soundEnqueue(180,150,REO_SOUND_DUTY); }
 
-void feedback(uint8_t times) {
+void feedbackForce(uint8_t times) {   // message alerts and the like: always, even in Deep saver
+    if (!cfg.vibration) return;
+    Serial.println("Reo: motor buzz");
+    pulses = times;
+    motorAt = millis();
+}
+
+void feedback(uint8_t times) {        // taps, menu moves: silent in Deep saver
+    if (!mp().feedback) return;
     soundTap();
     if (!cfg.vibration) return;
     Serial.println("Reo: motor buzz");
@@ -654,7 +682,7 @@ bool interruptible() {
 
 void notifyReceived(const Msg::Entry &e, uint32_t now) {
     Serial.printf("Reo: msg received id=%08lx type=%u \"%s\"\n",(unsigned long)e.id,e.type,e.text);
-    if (!cfg.msgQuiet) { feedback(2); soundMessage(); }
+    if (!cfg.msgQuiet) { feedbackForce(2); soundMessage(); }
     wake(now);
     if (interruptible()) {
         msgViewIndex = 0; msgViewUntil = now + 9000;
@@ -730,7 +758,7 @@ void recordResult(uint32_t id, uint8_t winner) {
 bool autoReady(uint32_t now) {
     return online(now) && nearby(now) && peerClose && peerStill &&
            still(now) && screen == Home && due(now,nextAuto) &&
-           !wave && !cfg.pendingResult && !Battery::low();
+           !wave && !cfg.pendingResult && !Battery::low() && mp().autoPlay;
 }
 
 void hostOffer(uint8_t game, bool automatic, uint32_t id, uint32_t now) {
@@ -743,6 +771,7 @@ void hostOffer(uint8_t game, bool automatic, uint32_t id, uint32_t now) {
 }
 
 void beginRequest(uint8_t game, uint32_t now) {
+    if (!mp().games) { show("Not in Deep saver",now); return; }
     if (!paired() || !online(now)) { show("Peer not available",now); return; }
     if (cfg.pendingResult) { show("Syncing last result",now); return; }
     if (game == Games::Reaction && !aligned(now)) { show("Syncing duel clocks",now); return; }
@@ -776,6 +805,7 @@ bool goodView(const Games::View &v) {
 
 void gameRx(const Packet &p, uint32_t now) {
     if (!p.id) return;
+    if (!mp().games && (p.kind == Ask || p.kind == OfferGame)) return;   // Deep saver: no game invitations
     if (p.kind == Result && !host() && p.a <= 2) {
         recordResult(p.id,p.a);
         if (!dirty) { Packet ack = message(ResultAck,p.id); sendPeer(ack); }
@@ -1287,7 +1317,7 @@ void closeApp(uint32_t now) {
     portEXIT_CRITICAL(&appMux);
     NimBLEDevice::getAdvertising()->stop();
     if (handle != 0xffff) bleServer->disconnect(handle);
-    if (screen == AppPair) page(Settings,now,7);
+    if (screen == AppPair) page(Settings,now,SAppPair);
 }
 
 void appTick(uint32_t now) {
@@ -1311,7 +1341,7 @@ void appTick(uint32_t now) {
         }
         if ((m & 8) && cfg.vibration != b[5]) { cfg.vibration = b[5]; changed(); }
         if ((m & 16) && cfg.light != b[6]) {
-            cfg.light = b[6]; if (panelOK) oled.setContrast(brightness[cfg.light]); changed();
+            cfg.light = b[6]; applyContrast(); changed();
         }
         if (m & 32) setClock(appTime(w.frame));
         // Extension hooks: add authenticated services for call/SMS events,
@@ -1379,8 +1409,9 @@ void retreat(uint32_t now) {
         case Game: case Invite: clearGame(now,true); show("Game cancelled",now); break;
         case PairScan: case PairPicker: resetPairing(); page(Home,now); break;
         case Gender: case MotorSetting: case SoundSetting: case LightSetting: case PairDay:
-        case MotionSetting: case PowerSetting: case MsgAlertSetting:
+        case MotionSetting: case PowerSetting: case MsgAlertSetting: case AutoSaverSetting:
         case ConfirmUnpair: page(Settings,now); break;
+        case About: page(Settings,now,SAbout); break;
         case MsgMenu: page(Menu,now,2); break;
         case MsgPick: case MsgCompose: case MsgFace: case MsgInbox: page(MsgMenu,now); break;
         case MsgView: screen = Home; cursor = 0; break;
@@ -1429,7 +1460,7 @@ void select(uint32_t now) {
         case Menu:
             switch (cursor) {
                 case 0: page(FaceMenu,now,cfg.face); break;
-                case 1: page(GameMenu,now); break;
+                case 1: if (mp().games) page(GameMenu,now); else show("Not in Deep saver",now); break;
                 case 2: page(MsgMenu,now); break;
                 case 3: page(ClockPage,now); break;
                 case 4: page(Battery,now); break;
@@ -1470,13 +1501,17 @@ void select(uint32_t now) {
         case MsgSending: break;
         case MotionSetting: cfg.motionWakeOff = cursor ? 0 : 1; changed();
             Serial.printf("Reo: motion wake %s\n", cfg.motionWakeOff ? "Off" : "On");
-            page(Settings,now,4); break;
-        case PowerSetting: cfg.powerAlways = cursor; changed();
-            Serial.printf("Reo: power mode %s\n", cfg.powerAlways ? "Always on" : "Saver");
-            page(Settings,now,5); break;
+            page(Settings,now,SMotion); break;
+        case PowerSetting: cfg.powerMode = cursor; changed(); applyContrast();
+            Serial.printf("Reo: power mode %s\n", PowerModes::params(static_cast<PowerModes::Mode>(cfg.powerMode)).name);
+            page(Settings,now,SPower); break;
+        case AutoSaverSetting: cfg.autoSaverOff = cursor ? 1 : 0; changed(); applyContrast();
+            Serial.printf("Reo: auto saver %s\n", cfg.autoSaverOff ? "Off" : "On");
+            page(Settings,now,SAutoSaver); break;
         case MsgAlertSetting: cfg.msgQuiet = cursor; changed();
             Serial.printf("Reo: message alerts %s\n", cfg.msgQuiet ? "Quiet" : "On");
-            page(Settings,now,6); break;
+            page(Settings,now,SMsgAlert); break;
+        case About: cursor = (cursor + 1) % ABOUT_PAGES; break;     // knock = next page
         case FaceMenu: cfg.face = cursor; moodUntil = now; changed(); page(Home,now); break;
         case GameMenu:
             if (cursor == Games::Count) { page(Menu,now,1); break; }
@@ -1496,39 +1531,41 @@ void select(uint32_t now) {
         case Battery: page(Menu,now,4); break;
         case Settings:
             switch (cursor) {
-                case 0: page(Gender,now,cfg.girl); break;
-                case 1: page(MotorSetting,now,cfg.vibration); break;
-                case 2: page(SoundSetting,now,cfg.sound); break;
-                case 3: page(LightSetting,now,cfg.light); break;
-                case 4: page(MotionSetting,now,cfg.motionWakeOff ? 0 : 1); break;
-                case 5: page(PowerSetting,now,cfg.powerAlways); break;
-                case 6: page(MsgAlertSetting,now,cfg.msgQuiet); break;
-                case 7: openApp(now); break;
-                case 8: page(PairDay,now); break;
-                case 9:
+                case SGender: page(Gender,now,cfg.girl); break;
+                case SVibration: page(MotorSetting,now,cfg.vibration); break;
+                case SSound: page(SoundSetting,now,cfg.sound); break;
+                case SBrightness: page(LightSetting,now,cfg.light); break;
+                case SMotion: page(MotionSetting,now,cfg.motionWakeOff ? 0 : 1); break;
+                case SPower: page(PowerSetting,now,cfg.powerMode > 2 && !cfg.devMode ? 0 : cfg.powerMode); break;
+                case SAutoSaver: page(AutoSaverSetting,now,cfg.autoSaverOff ? 1 : 0); break;
+                case SMsgAlert: page(MsgAlertSetting,now,cfg.msgQuiet); break;
+                case SAppPair: openApp(now); break;
+                case SAbout: page(About,now,0); break;
+                case SPairDay: page(PairDay,now); break;
+                case SUnpair:
                     if (paired()) page(ConfirmUnpair,now);
                     else show("Not paired",now);
                     break;
-                case 10: page(Menu,now,5); break;
+                case SBack: page(Menu,now,5); break;
             }
             break;
         case Gender: cfg.girl = cursor; changed();
             Serial.printf("Reo: gender set %s\n", cfg.girl ? "Girl" : "Boy");
             page(Home,now); break;
-        case MotorSetting: cfg.vibration = cursor; changed(); page(Settings,now,1); break;
+        case MotorSetting: cfg.vibration = cursor; changed(); page(Settings,now,SVibration); break;
         case SoundSetting:
             cfg.sound = cursor; changed();
             Serial.printf("Reo: sound set %s\n", cfg.sound ? "On" : "Off");
             if (!cfg.sound) soundSilence();
-            page(Settings,now,2); break;
+            page(Settings,now,SSound); break;
         case LightSetting:
-            cfg.light = cursor; if (panelOK) oled.setContrast(brightness[cfg.light]);
-            changed(); page(Settings,now,3); break;
+            cfg.light = cursor; applyContrast();
+            changed(); page(Settings,now,SBrightness); break;
         case AppPair: closeApp(now); break;
-        case PairDay: page(Settings,now,8); break;
+        case PairDay: page(Settings,now,SPairDay); break;
         case ConfirmUnpair:
             if (cursor) forgetPeer(now,true);
-            else page(Settings,now,9);
+            else page(Settings,now,SUnpair);
             break;
         case PairPicker: if (commitVote < 0) localVote = cursor; break;
         case Invite: acceptOffer(now); break;
@@ -1550,10 +1587,13 @@ int choices() {
         case MsgCompose: return Msg::wheelCount;
         case MsgFace: return Faces::count;
         case MsgInbox: return inbox.count ? inbox.count : 1;
-        case MotionSetting: case PowerSetting: case MsgAlertSetting: return 2;
+        case MotionSetting: case MsgAlertSetting: return 2;
         case FaceMenu: return Faces::count;
         case GameMenu: return Games::Count+1;  // v2.4: 7 games + "Back"
-        case Settings: return 11;
+        case Settings: return SCount;
+        case About: return ABOUT_PAGES;
+        case AutoSaverSetting: return 2;
+        case PowerSetting: return cfg.devMode ? 4 : 3;
         case Gender: case MotorSetting: case SoundSetting: case ConfirmUnpair: return 2;
         case LightSetting: return sizeof brightness;
         case PairPicker: return 4;
@@ -1658,7 +1698,7 @@ void motionTick(uint32_t now) {
     // Pocket-proof wake: a keychain in a bag moves constantly, so the screen only
     // wakes on a pick-up that follows a quiet period, at most once per 20 s, never
     // makes a sound, and can be turned off in Settings -> Motion wake.
-    if (!awake && !cfg.motionWakeOff && quietFor >= 2500 && dyn >= 0.24f && due(now,motionWakeAt)) {
+    if (!awake && !cfg.motionWakeOff && mp().pickupWake && quietFor >= 2500 && dyn >= 0.24f && due(now,motionWakeAt)) {
         Serial.printf("Reo: wake by pick-up dyn=%.2f after %lu ms still\n", dyn, (unsigned long)quietFor);
         motionWakeAt = now + 20000;
         if (screen == Home && paired() && cfg.relation == 2) express(28,now);
@@ -1746,13 +1786,14 @@ void displayTick(uint32_t now) {
         screen == PairDay || screen == ConfirmUnpair || screen == MotionSetting ||
         screen == PowerSetting || screen == MsgAlertSetting || screen == MsgMenu ||
         screen == MsgPick || screen == MsgCompose || screen == MsgFace ||
-        screen == MsgInbox || screen == MsgView || screen == MsgSending;
-    const unsigned displayMs = menuScreen ? REO_MENU_DISPLAY_MS : REO_DISPLAY_MS;
+        screen == MsgInbox || screen == MsgView || screen == MsgSending || screen == AutoSaverSetting || screen == About;
+    const unsigned displayMs = menuScreen ? mp().menuMs : mp().displayMs;
     if (awake && due(now,litAt+displayMs)) {
         awake = false; oled.setPowerSave(1); return;
     }
     if (!awake || !due(now,drawAt)) return;
-    drawAt = now+105;
+    drawAt = now + (due(now,lastInteract+2000) ? mp().frameMs : 105);   // full speed for 2 s after any touch / tilt, then the mode's rate
+    Faces::setAnimated(mp().animate);
     oled.clearBuffer(); oled.setFont(u8g2_font_5x7_tr);
     char buf[28];
     switch (screen) {
@@ -1806,8 +1847,35 @@ void displayTick(uint32_t now) {
         case MotionSetting: {
             const char *const options[] = {"Off","On"}; menuDraw("Wake on pick-up",options,2); break;
         }
-        case PowerSetting: {
-            const char *const options[] = {"Saver (days)","Always on (hours)"}; menuDraw("Power mode",options,2); break;
+        case PowerSetting:
+            UiPower::powerModes(oled,cursor,cfg.devMode ? 4 : 3,cfg.powerMode > 2 && !cfg.devMode ? 0 : cfg.powerMode,autoSaver.level != 0 && !cfg.autoSaverOff);
+            break;
+        case AutoSaverSetting: {
+            const char *const options[] = {"On","Off"}; menuDraw("Auto saver",options,2,"Saver at 20%, deep at 10%"); break;
+        }
+        case About: {
+            UiAbout::Info in;
+            uint8_t mac[6] = {};
+            esp_efuse_mac_get_default(mac);
+            snprintf(in.deviceId,sizeof in.deviceId,"REO-%02X%02X%02X",mac[3],mac[4],mac[5]);
+            in.firmware = REO_FW_VERSION_STR; in.hwRev = Ota::HW_REV; in.built = __DATE__;
+            snprintf(in.chip,sizeof in.chip,"%s rev %u",ESP.getChipModel(),(unsigned)ESP.getChipRevision());
+            in.cpuMHz = getCpuFrequencyMhz(); in.flashMB = ESP.getFlashChipSize()/1048576;
+            in.heapFreeKB = ESP.getFreeHeap()/1024; in.heapTotalKB = ESP.getHeapSize()/1024;
+            const esp_partition_t *run = esp_ota_get_running_partition();
+            in.appKB = ESP.getSketchSize()/1024; in.slotKB = run ? run->size/1024 : 0;
+            in.slot = run && run->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_1 ? 'B' : 'A';
+            in.messages = inbox.count;
+            in.batteryPct = ChargeLogic::displayPercent(chargeTracker.s,Battery::volts()); in.volts = Battery::volts();
+            in.chargeText = chargeTracker.s == ChargeLogic::Charging ? "Charging" :
+                            chargeTracker.s == ChargeLogic::Full ? "Fully charged" : "Not charging";
+            in.modeName = mp().name; in.modeAuto = autoSaver.level != 0 && !cfg.autoSaverOff && curMode() != static_cast<PowerModes::Mode>(cfg.powerMode);
+            in.uptimeS = millis()/1000;
+            in.paired = paired(); in.relation = relations[cfg.relation]; in.wins = cfg.wins; in.losses = cfg.losses;
+            if (cfg.pairingDate) localDate(in.since,sizeof in.since,cfg.pairingDate,false);
+            in.devMode = cfg.devMode; in.devKey = devKeyEnrolled;
+            UiAbout::page(oled,cursor,in);
+            break;
         }
         case MsgAlertSetting: {
             const char *const options[] = {"Sound + buzz","Quiet"}; menuDraw("Msg alerts",options,2); break;
@@ -1822,7 +1890,9 @@ void displayTick(uint32_t now) {
             line(46,chargeTracker.s == ChargeLogic::Charging ? "Charging..." :
                     chargeTracker.s == ChargeLogic::Full ? "Fully charged" :
                     Battery::low() ? "Low! Charge soon" : "OK");
-            line(61,Battery::low() ? "Auto-play paused" : "Auto: battery limits");
+            snprintf(buf,sizeof buf,"Mode: %s%s",mp().name,
+                     autoSaver.level != 0 && !cfg.autoSaverOff && curMode() != static_cast<PowerModes::Mode>(cfg.powerMode) ? " (auto)" : "");
+            line(61,buf);
             break;
         }
         case Gender: {
@@ -1905,7 +1975,7 @@ void loadConfig() {
         saved.light >= sizeof brightness || saved.relation > 3 ||
         saved.girl > 1 || saved.vibration > 1 || saved.relWriter > 1 ||
         saved.pendingWinner > 2 || saved.sound > 1 || saved.motionWakeOff > 1 ||
-        saved.powerAlways > 1 || saved.msgQuiet > 1 || saved.devMode > 1) {
+        saved.powerMode > 3 || saved.msgQuiet > 1 || saved.devMode > 1 || saved.autoSaverOff > 1) {
         Serial.println("Reo: ignoring invalid config record"); return;
     }
     cfg = saved;
@@ -1986,7 +2056,7 @@ bool pickupWhileAsleep() {
     gpio_deep_sleep_hold_en();
     gpio_pulldown_en(static_cast<gpio_num_t>(REO_TOUCH_PIN));
     esp_deep_sleep_enable_gpio_wakeup(1ULL << REO_TOUCH_PIN, ESP_GPIO_WAKEUP_GPIO_HIGH);
-    esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(REO_LISTEN_PERIOD_S) * 1000000ULL);
+    esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(mp().periodS ? mp().periodS : 6) * 1000000ULL);
     esp_deep_sleep_start();
 }
 
@@ -2060,9 +2130,14 @@ bool fastListen() {
     Wire.begin(REO_SDA_PIN,REO_SCL_PIN);
     Wire.setTimeOut(12);
     loadConfig();
-    if (cfg.powerAlways) return true;
+    if (curMode() == PowerModes::AlwaysOn) return true;
+    if (rtcCycles % 30 == 0) {                         // re-read the battery now and then so the auto saver can react while asleep
+        Battery::begin();
+        const float v = Battery::readOnce();
+        if (v > 0) { autoSaver.update(usbPresent(),BatteryLogic::percentFromVolts(v)); rtcAutoLevel = autoSaver.level; }
+    }
     const bool picked = pickupWhileAsleep();
-    if (picked && !cfg.motionWakeOff) return true;
+    if (picked && !cfg.motionWakeOff && mp().pickupWake) return true;
     if (!paired()) return false;
     startRadio(false);
     if (!radioOK) return false;
@@ -2082,7 +2157,7 @@ bool canSleep(uint32_t now) {
 #ifdef REO_NO_SLEEP
     (void)now; return false;
 #else
-    return !cfg.powerAlways && !awake && due(now,litAt+REO_SLEEP_AFTER_MS) &&
+    return curMode() != PowerModes::AlwaysOn && !awake && due(now,litAt+mp().sleepAfterMs) &&
            !active && !invited && !appWindow && !wave && !msgEngine.out.active &&
            !motorOn && !pulses && !soundPlaying && !soundCount && !Battery::bursting &&
            digitalRead(REO_TOUCH_PIN) == LOW;
@@ -2094,6 +2169,7 @@ void setup() {
     setCpuFrequencyMhz(80);   // Wi-Fi/BLE need >= 80 MHz; halves CPU current vs 160
 #ifndef REO_NO_SLEEP
     const esp_sleep_wakeup_cause_t wakeCause = esp_sleep_get_wakeup_cause();
+    autoSaver.level = rtcAutoLevel;                 // 0 after a power-on reset
 #ifndef REO_HARD_SWITCH
     pinMode(REO_SWITCH_PIN,INPUT_PULLDOWN);
     pinMode(REO_VBUS_PIN,INPUT);
@@ -2117,6 +2193,8 @@ void setup() {
     pinMode(REO_TOUCH_PIN, INPUT_PULLDOWN);
     Battery::begin();
     Battery::primeFromBoot();
+    autoSaver.update(usbPresent(),Battery::pct());
+    rtcAutoLevel = autoSaver.level;
     Serial.begin(115200);
     Serial.printf("Reo: boot v" REO_FW_VERSION_STR ", battery %.2f V (%u%%), touch GPIO%d, I2C GPIO%d/%d, battery GPIO%d\n",
                   Battery::volts(),Battery::pct(),REO_TOUCH_PIN,REO_SDA_PIN,REO_SCL_PIN,REO_BATTERY_PIN);
@@ -2140,7 +2218,7 @@ void setup() {
         oled.setI2CAddress(REO_DISPLAY_ADDR<<1);
         oled.setBusClock(400000);
         oled.begin();
-        oled.setContrast(brightness[cfg.light]);
+        applyContrast();
         splashUntil = millis() + 1600;   // boot face is drawn by displayTick(); nothing blocks
     } else {
         dbg("Reo: no OLED at 0x3C");
@@ -2176,11 +2254,19 @@ void loop() {
         if (switchOn()) { powerDownAt = 0; swLowSince = 0; }      // flipped back in time: stay on
         else { saveConfig(); saveInbox(true); if (panelOK) oled.setPowerSave(1); goToOffSleep(usbPresent()); }
     }
+#endif
     if (Battery::measurements != lastBattMeasure) {
         lastBattMeasure = Battery::measurements;
         chargeTracker.update(usbPresent(),Battery::volts());
+        autoSaver.update(usbPresent(),Battery::pct());
+        rtcAutoLevel = autoSaver.level;
+        if (autoSaver.level) Serial.printf("Reo: auto saver level %u (battery %u%%)\n",autoSaver.level,Battery::pct());
     }
-#endif
+    {   // keep the screen brightness in step with the power mode
+        static uint8_t lastIdx = 255;
+        const uint8_t idx = PowerModes::brightnessIndex(cfg.light,curMode());
+        if (idx != lastIdx) { lastIdx = idx; applyContrast(); }
+    }
     if (!panelOK && due(now, panelRetryAt)) {
         panelRetryAt = now + 3000;
         Wire.beginTransmission(REO_DISPLAY_ADDR);
@@ -2189,7 +2275,7 @@ void loop() {
             oled.setI2CAddress(REO_DISPLAY_ADDR<<1);
             oled.setBusClock(400000);
             oled.begin();
-            oled.setContrast(brightness[cfg.light]);
+            applyContrast();
             splashUntil = millis() + 1600;
             dbg("Reo: OLED found on retry");
             litAt = now;

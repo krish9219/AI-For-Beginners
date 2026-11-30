@@ -9,7 +9,7 @@ names = ["Messages menu", "Quick list (top)", "Quick list (wraps to Back)", "Sen
          "Compose: empty", "Compose: typing", "Compose: at SEND", "Compose: full line", "Inbox: face from Reo",
          "Inbox: text from Reo", "Inbox: sent, not delivered", "Inbox: sent, delivered", "Inbox: empty", "Popup: text",
          "Popup: face (boy)", "Popup: face (girl)", "Sending", "Sending (long)", "Home + unread (boy)",
-         "Home + unread (girl)", "Menu, no mail", "OFF+USB: charging, 0 %", "OFF+USB: charging, 37 %", "OFF+USB: pulse phase", "OFF+USB: charging, 88 %", "OFF+USB: fully charged", "Updating firmware", "Update installed"]
+         "Home + unread (girl)", "Menu, no mail", "OFF+USB: charging, 0 %", "OFF+USB: charging, 37 %", "OFF+USB: pulse phase", "OFF+USB: charging, 88 %", "OFF+USB: fully charged", "Updating firmware", "Update installed", "About 1: what it is", "About 2: device", "About 3: hardware", "About 4: memory", "About 5: status", "About 6: pairing", "About 7: legal / dev", "About 6: not paired", "Power: Normal", "Power: Battery saver", "Power: Deep (auto)", "Power: Always on (dev)"]
 n = len(raw) // 1024; s = 3; pad = 14; lab = 30; cols = 4; rows = (n + cols - 1) // cols
 S = Image.new("RGB", (cols * (128 * s + pad) + pad, 60 + rows * (64 * s + lab + pad) + pad), (24, 26, 32))
 d = ImageDraw.Draw(S)

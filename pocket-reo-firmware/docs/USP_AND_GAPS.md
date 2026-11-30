@@ -8,8 +8,9 @@
 4. **Safe, signed over-the-air updates from the phone:** charger connected, ≥ 50 % battery, signature + hash checks, automatic rollback — the pet needs no Wi-Fi and no internet.
 5. **Private by design:** no cloud, no account, no ads; settings over an authenticated Bluetooth link (LE Secure Connections + passkey).
 6. **Seven pair games**, auto-play, pat/smack reactions, relationship modes (friends, siblings, couple, rivals).
-7. **Real battery management:** calibrated voltage reads, low-battery behaviour, deep-sleep Saver mode, ~3–4 days paired / ~7 days unpaired (model).
-8. **Tested like software:** unit tests, a messaging simulation, a firmware-vs-artwork parity test, OTA attack tests with real signatures (all on a PC).
+7. **Phone-style battery management:** three power modes (Normal ≈ 2 days, Battery saver ≈ 3.7, Deep saver ≈ 11 — model), Auto saver at 20 % / 10 %, calibrated voltage reads, low-battery behaviour.
+8. **An About screen like a phone's:** what the device is, ID, firmware / hardware revision, memory and storage, status, pairing, developer state.
+9. **Tested like software:** unit tests, a messaging simulation, a firmware-vs-artwork parity test, OTA attack tests with real signatures (all on a PC).
 
 ## Where we still lag (most serious first)
 
@@ -17,7 +18,7 @@
 |---|---|---|---|
 | 1 | **Nothing has run on a real pet or phone.** Deep sleep, touch wake, charge detection, BLE OTA, radio timing, battery calibration are all unproven | every "verified" claim is PC/compiler only | bench-test checklist in `TESTING.md`; build 2 units first |
 | 2 | **Not a product body yet:** a stack of dev boards, no custom PCB, no designed case, no ears/skin, no ingress protection | the photo's keychain is a render; the module stack is bulky; reliability and size depend on a PCB | industrial design + custom PCB (build C), moulded case |
-| 3 | **Battery life ~3–4 days paired (model)** | a keychain gadget that needs charging twice a week is a real objection | 10 s peeks (+37 %), 1000 mAh cell (+70 %), faster peek — see `tools/battery_options.py` |
+| 3 | **Everyday battery life ≈ 2 days (Normal, model); Deep saver ≈ 11 days** | a keychain gadget that needs charging every other day is a real objection; most people will not live in Deep saver | bigger cell (+70 %), faster peek, real measurements — see `tools/battery_options.py`, `docs/POWER_MODES.md` |
 | 4 | **Economics:** ₹500 net per pet needs ≈ ₹1,800–2,500 per pet; the locked ₹1,499–1,599 does not reach it | a price/volume decision, not code | `docs/COST_AND_PRICING.md`; test pair prices with a landing page |
 | 5 | **Compliance not started:** BIS (if sold as a toy), WPC ETA for the radio, battery/EMC testing, lithium shipping rules (≤ 30 % charge by air) | selling without them can mean forced takedowns; costs and lead times are real | get quotes; decide toy vs gadget positioning |
 | 6 | **The Reo One app does not exist** (build stopped) | settings, updates, free-text messages and the AI relay all depend on it; OTA has a reference script only | an app MVP: pair, settings, update, messages |

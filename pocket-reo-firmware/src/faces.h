@@ -78,8 +78,12 @@ inline uint8_t lookIndex(uint32_t phaseMs) {
     return seq[(phaseMs / 700) % 6];
 }
 
+inline bool &animatedRef() { static bool a = true; return a; }
+inline void setAnimated(bool a) { animatedRef() = a; }   // Deep saver: a still face (no blink / look-around / hop / sway)
+
 inline Pose poseAt(uint8_t id, uint32_t now, uint32_t epoch) {
     using namespace FaceData;
+    if (!animatedRef()) return Pose();
     const Face &F = faces[id < FACE_COUNT ? id : 0];
     Pose p;
     const uint32_t t = now - epoch, ph = t % 4200, i = ph / 105;

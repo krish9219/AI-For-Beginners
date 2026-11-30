@@ -14,6 +14,8 @@ at the end with the exact test to run when the parts arrive. Nothing here is a h
 | Message delivery | `tests/sim_messaging.cpp`: two simulated pets, lossy radio, receiver in the deep-sleep listen cycle, the **same engine the firmware uses** | clean channel 100 %; 5 % loss 99.95 %; 10 % 99.95 %; 20 % 99.67 %; 30 % 98.65 %; 50 % 91 %. Median latency ≈ 1.4 s, 95th percentile ≈ 2.7 s (clean). No duplicates even with 40 % loss and lost acks |
 | Charging logic | `tests/test_charge.cpp` | no USB never "charging"; Full needs 3 readings ≥ 4.17 V with hysteresis; CHRG pin override; % capped at 99 until Full |
 | **OTA** | `tests/run_ota_test.sh`: fresh keys + signed packages from Python, the firmware's own `ota_core.h` + mbedtls verify | all preconditions one by one (exactly 50 % allowed, 49 % refused); downgrade / same version / `minFrom`; developer-key rules; bit-flips in manifest, signature and image (6 + 4 positions) all refused with nothing installed; wrong key; truncated / extra data; out-of-order + resume after a dropped link; write failure; abort; restart. `verify_pkg` also accepts a package built by `tools/ota_sign.py` with the embedded key |
+| Power modes | `tests/test_modes.cpp` | each deeper mode has a longer period, shorter timeouts, dimmer cap and fewer features; auto saver at 20 % / 10 %, never relaxes unplugged, resets on charger; effective mode is the deeper of user choice and auto level; Always on never overridden; message burst > longest period + window |
+| Messaging across modes | `tests/sim_messaging.cpp`, receiver asleep at 3 / 6 / 20 s | clean channel 100 % in every mode; 20 s mode median ≈ 10 s, 95th percentile ≈ 19 s; ≥ 99 % at 10 % loss |
 | Message screens | `host/ui_host.cpp` renders 22 screens with the firmware's `ui_msg.h` and real U8g2 fonts | caught and fixed: two footers running off the screen, captions over the boy's bow tie, a 23-character limit bug |
 
 ## Sources checked (not from memory)
@@ -32,6 +34,9 @@ at the end with the exact test to run when the parts arrive. Nothing here is a h
 See `docs/BATTERY_LIFE.md` (every input tagged and sourced; `tools/battery_life.py` re-runs it). Headline: paired in Saver mode ≈ 2 days, unpaired ≈ 5–6 days, "Always on" ≈ 4–5 hours (v2.9 behaviour), slide switch off = no drain. The board's sleeping overhead and the awake time per peek are unknown until measured.
 
 ## NOT verified — needs the real board (additions for v3.1 first)
+
+0. **Power modes in the real device** — peek period actually used after each mode change, auto-saver reaction while asleep, brightness caps, Deep saver message alert, and all the battery figures per mode (screen current at lower brightness is an assumption).
+0. **About page values** — heap/flash/slot numbers come from the Arduino/ESP-IDF calls; compare with what you expect on a real board.
 
 0. **Soft power switch** — GPIO 3 level, USB sense divider (≈ 3.2 V at 5 V), deep-sleep wake on GPIO 3 / GPIO 1, the OFF + USB charge screen and the 20 s unplug watch, OFF drain (my estimate 0.1–0.45 mA).
 0. **OTA on a real phone link** — MTU/throughput, bonding with the passkey, flash writes inside the BLE callback, the reboot, and that the bootloader really rolls back a bad image (the SDK has rollback enabled; the path was never exercised).

@@ -4,27 +4,26 @@
 a secondary copy, **[C]** calculated, or **[A]** my assumption. Re-run `python3 tools/battery_life.py` after you measure
 (the boot time per peek and the sleeping floor matter most).
 
-## Result (v3.1: 6 s peeks, sleep 10 s after the screen goes off)
+## Result by power mode (v3.1: Normal / Battery saver / Deep saver — see `docs/POWER_MODES.md`)
 
-| Situation | Estimated battery life (600 mAh, 85 % usable) |
-|---|---|
-| Switch OFF (soft off, like a phone) | ≈ 1.5–6 months, **not zero** (see below) |
-| **Paired, Saver mode, light use** (6 wakes, 4 messages a day) | **≈ 4.7 days** |
-| **Paired, Saver mode, typical use** (20 wakes, 10 messages, 10 min of games) | **≈ 3.6 days** (3.2–3.9 across the hardware range) |
-| Paired, Saver mode, heavy use (60 wakes, 30 messages, 45 min of games) | ≈ 2.0 days |
-| Paired, asleep and untouched | 4.3–5.7 days |
-| **Not paired, Saver mode, typical use** | **≈ 7.5 days** (5.8–8.9) |
-| Not paired, asleep and untouched | 11–32 days |
-| Power mode "Always on" (v2.9 behaviour) | ≈ 4.6 hours |
+Paired = receives messages while asleep. Typical day = 20 wakes, 10 messages, 10 min of games (none in Deep saver).
+
+| Mode | Paired, typical day (heavy…light range) | Not paired, typical day |
+|---|---|---|
+| **Normal** | **≈ 2.1 days** (1.5–2.5 heavy…light) | ≈ 5.6 days |
+| **Battery saver** | **≈ 3.7 days** (2.1–4.8 heavy…light) | ≈ 8.0 days |
+| **Deep saver** | **≈ 11.3 days** (7.5–13.6 heavy…light) | ≈ 22.2 days |
+| Switch OFF (soft off, like a phone) | ≈ 1.5–6 months, **not zero** (see below) | same |
+| "Always on" (developer only; v2.9 behaviour) | ≈ 4.6 hours | |
+
+Per-mode screen current, wake lengths and play are **assumptions** [A] in `tools/battery_modes.py`; the chip figures are sourced (below).
 
 **Switch OFF is no longer zero.** In v3.1 the slide switch is read by the firmware (phone-like off + charge screen). While OFF the chip, MPU, touch
-module, battery divider and the board's regulator still draw about 0.1–0.45 mA (same floor as below), i.e. 510 mAh / 0.1–0.45 mA ≈ 47–200 days,
-before the cell's own self-discharge. For months of storage disconnect the battery.
+module, battery divider and the board's regulator still draw about 0.1–0.45 mA, i.e. 510 mAh / 0.1–0.45 mA ≈ 47–200 days, before the cell's own self-discharge.
+For months of storage disconnect the battery.
 
-**Why paired is shorter than unpaired:** to receive messages the pet wakes every 6 s and listens with the Wi-Fi radio for 0.22 s. That peek is
-about 3.1 mA on average, about half of the paired total. The 3 s period of v3.0 gave 2.1 days; 6 s gives 3.6.
-The price is message delay: simulated median ≈ 2.8 s, 95th percentile ≈ 5.6 s (v3.0: 1.4 / 2.7 s). `tools/battery_options.py` compares other levers
-(10 s peeks ≈ 4.9 days, a 1000 mAh cell ≈ +70 %, both ≈ 8 days).
+**Why paired is shorter than unpaired:** to receive messages the pet wakes every 3 / 6 / 20 s (by mode) and listens with the Wi-Fi radio for 0.22 s. That peek is
+the biggest single cost, which is why the period is what the modes change. `tools/battery_options.py` compares other levers (bigger cell, faster peek).
 
 ## Inputs and sources
 
