@@ -60,7 +60,7 @@ constexpr unsigned REO_AUTO_MS = 28000;
 constexpr uint32_t REO_MENU_HOLD_MS = 2000;      // hold to open Menu / go back
 
 // ---- power saver (deep-sleep duty cycle) ----------------------------------
-constexpr uint32_t REO_SLEEP_AFTER_MS = 30000;   // idle time with screen off before sleeping
+constexpr uint32_t REO_SLEEP_AFTER_MS = 10000;   // idle time with screen off before sleeping
 constexpr uint32_t REO_LISTEN_PERIOD_S = 3;      // wake this often to listen / check motion
 constexpr uint32_t REO_LISTEN_WINDOW_MS = 220;   // radio listen window per wake
 constexpr uint32_t REO_MSG_BURST_MS = REO_LISTEN_PERIOD_S * 1000 + 1600;   // sender repeats longer than one sleep period

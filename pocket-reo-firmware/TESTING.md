@@ -25,19 +25,9 @@ at the end with the exact test to run when the parts arrive. Nothing here is a h
 * TP4056 modules: sources disagree on charging while powering a load — see the check in `WIRING.md`
 * Confirmed in the installed libraries: U8g2 has `drawFilledEllipse`; the Arduino core's `analogReadMilliVolts` uses the chip's eFuse ADC calibration; the SDK has deep-sleep GPIO wake, pin hold and RTC-backed system time
 
-## Battery life — an ESTIMATE, not a measurement
+## Battery life — a MODEL, not a measurement
 
-Assumptions: LiPo 600 mAh, ~85 % usable. Datasheet-class figures: Wi-Fi RX ≈ 84 mA, CPU 80 MHz ≈ 15 mA, deep sleep 5 µA (chip only).
-
-| Mode | Estimate |
-|---|---|
-| v2.9 (radio and CPU always on) | ≈ 95 mA → **about 5–6 hours** |
-| v3.0 Saver, paired (0.25 s boot at ~20 mA + 0.22 s listen at ~84 mA every 3 s) | ≈ 8 mA → **about 2–3 days** |
-| v3.0 Saver, not paired (no radio) | ≈ 2 mA → **about 10 days** |
-| Slide switch OFF | 0 |
-
-The sleeping floor of the other parts (MPU-6050 cycle mode, TTP223, SSD1306 off, regulator, divider) is **not** counted: measure it.
-A 6 s listen period roughly halves the paired figure's power (latency up to ~6 s): change `REO_LISTEN_PERIOD_S` (the send burst follows it).
+See `docs/BATTERY_LIFE.md` (every input tagged and sourced; `tools/battery_life.py` re-runs it). Headline: paired in Saver mode ≈ 2 days, unpaired ≈ 5–6 days, "Always on" ≈ 4–5 hours (v2.9 behaviour), slide switch off = no drain. The board's sleeping overhead and the awake time per peek are unknown until measured.
 
 ## NOT verified — needs the real board
 

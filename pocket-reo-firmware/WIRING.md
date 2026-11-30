@@ -36,6 +36,10 @@ USB-C ──► TP4056 IN
 * **OFF** = the pet is completely unpowered (no sleep current at all), so it is also the switch for storage and shipping.
   The clock resets after a real power-off ("Time needs setting"); pairing and settings stay in flash.
 * The switch only interrupts OUT+. The battery stays connected to the charger, so **USB charging still works while the switch is off**.
+* **Touch pad:** the TTP223 is powered from the board's 3V3, which is *after* the switch. Switch OFF = the touch pad is dead and nothing
+  responds; switch ON = touch works. Pairing therefore needs **both** pets switched ON (then shake both and agree on the relationship).
+* ⚠ Do not plug USB into the **SuperMini's own USB-C port** while the switch is OFF: that port powers the board directly and bypasses the switch.
+  Charge through the TP4056's USB port; use the SuperMini's port only for flashing, with the switch ON.
 * ⚠ Do not wire the load to B+/B−: that bypasses the board's protection chip.
 * ⚠ Sources disagree on whether a TP4056 module can power a load *and* charge at the same time. Before you rely on it,
   check with a meter on your board: with USB plugged in and the switch ON, the 5V pin should stay ≈ battery voltage and the

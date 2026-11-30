@@ -9,7 +9,7 @@ Keychain panda pet: ESP32-C3 SuperMini, 0.96" 128×64 OLED, MPU-6050, TTP223 tou
 |---|---|
 | **New faces** | all 36 faces redrawn in the v5 style (big solid eyes, small inward pupils, chunky nose, cat mouth), animated: blink, look-around, wake hop, dance sway, laugh bounce. |
 | **Messaging** | paired pets can talk: 22 quick messages, a write-your-own wheel (20 characters), "send my face", an 8-message inbox saved in flash, chime + buzz on arrival, an envelope on the Home face while unread. Delivery is acknowledged and retried. |
-| **Power** | Saver mode: deep sleep between 0.5 s "peeks" (touch wakes at once; a sleeping pet still receives messages). 80 MHz CPU. Slide switch = hard off. |
+| **Power** | Saver mode: deep sleep between short "peeks" (touch wakes at once; a sleeping pet still receives messages). 80 MHz CPU. Slide switch = hard off. Estimated life: ≈ 2 days paired, ≈ 5–6 days unpaired (`docs/BATTERY_LIFE.md`, a model — not yet measured). |
 | **Battery** | calibrated millivolt reads (the v2.9 ADC scale was wrong for the C3), real LiPo curve, volt-based low-battery warning, non-blocking sampling. |
 | **Pins** | I2C on GPIO 6/7, battery on GPIO 0; GPIO 2 left free (strapping pin). |
 | **Robustness** | flash record with CRC, task watchdog, no blocking delays, pocket-proof wake (no sound, needs a quiet period, can be turned off), 3 MB app partition, pinned libraries. |
