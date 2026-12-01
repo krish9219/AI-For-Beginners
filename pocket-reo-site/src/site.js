@@ -18,7 +18,7 @@ if (reduce) document.documentElement.classList.add("reduce");
 /* ---------------------------------------------------------------- seller details (fill these in) */
 const SELLER = Object.assign({
   name: "",          // your name (Pocket Reo is sold by an independent creator)
-  address: "",       // address for warranty returns, with city and PIN
+  city: "",          // city and state, e.g. "Bengaluru, Karnataka" (the repair address is sent by email, not shown)
   email: "", phone: "",
   orderUrl: "",      // your checkout link: the Order buttons go here once it is set
   appUrl: "",        // where to download Reo One
@@ -729,24 +729,35 @@ function markText(root, q) {
 
 /* help: contact details (only the ones that are filled in) */
 function renderSeller() {
-  const rows = [["Made by", SELLER.name], ["Phone / WhatsApp", SELLER.phone], ["Email", SELLER.email], ["Address", SELLER.address]].filter(r => r[1]);
+  const rows = [["Made by", SELLER.name], ["Based in", SELLER.city], ["Email", SELLER.email], ["Phone / WhatsApp", SELLER.phone]].filter(r => r[1]);
   $("#seller").innerHTML = rows.length ? rows.map(([k, v]) => `<li><span>${k}</span><b>${esc(v)}</b></li>`).join("")
     : '<li class="soon">Our phone, WhatsApp and email will be here very soon, together with online ordering.</li>';
 }
 
 /* buy: a pair (default) or just one */
 const PRICE = 1999, REGULAR = 2999;           // early bird price, and the regular price after the first 100 Reos
-let count = 2, pendingCount = 0, buyUpd = null;
+const COD_ADVANCE = 299, COD_FEE = 99, WRAP = 99;  // cash on delivery: paid now to confirm, and the charge; gift wrap per order
+let count = 2, pendingCount = 0, buyUpd = null, payMode = "online";
 const inr = n => "₹" + n.toLocaleString("en-IN");
 function initBuy() {
   const opts = $$(".opt"), soon = $("#orderSoon");
-  const pick = () => count === 2 ? `Your pick: ${COL[colour].name} for you and ${COL[colourB].name} for them, ₹3,998 (early bird) with free shipping.` : `Your pick: ${COL[colour].name}, ₹1,999 (early bird) with free shipping.`;
+  const totalNow = () => count * PRICE + ($("#giftWrap").checked ? WRAP : 0) + (payMode === "cod" ? COD_FEE : 0);
+  const pick = () => {
+    const what = count === 2 ? `${COL[colour].name} for you and ${COL[colourB].name} for them` : COL[colour].name;
+    const extras = [$("#giftWrap").checked ? "gift wrapped" : "", $("#giftNote").checked ? "with a gift note" : ""].filter(Boolean).join(", ");
+    const pay = payMode === "cod" ? `cash on delivery (₹${COD_ADVANCE} now, ${inr(totalNow() - COD_ADVANCE)} on delivery)` : "paid online";
+    return `Your pick: ${what}${extras ? ", " + extras : ""}. ${inr(totalNow())}, ${pay}, free shipping.`;
+  };
   const upd = () => {
     opts.forEach(o => o.setAttribute("aria-checked", String(+o.dataset.n === count)));
     $("#theirBox").hidden = count === 1;
-    const tot = count * PRICE;
+    const tot = totalNow();
     $("#sumLine").textContent = count === 2 ? "2 × Pocket Reo (a pair)" : "1 × Pocket Reo";
     $("#subtotal").textContent = inr(count * REGULAR); $("#saving").textContent = "−" + inr(count * (REGULAR - PRICE)); $("#total").textContent = inr(tot);
+    $("#wrapRow").hidden = !$("#giftWrap").checked; $("#codRow").hidden = payMode !== "cod"; $("#splitRow").hidden = payMode !== "cod";
+    $("#payLater").textContent = inr(tot - COD_ADVANCE);
+    $$(".popt").forEach(o => o.setAttribute("aria-checked", String(o.dataset.pay === payMode)));
+    $("#giftNoteBox").hidden = !$("#giftNote").checked;
     $("#boxLine").textContent = count === 2 ? "2 Pocket Reos and 2 USB-A to USB-C charging cables." : "1 Pocket Reo and 1 USB-A to USB-C charging cable.";
     $("#buyWhoA").textContent = count === 2 ? "Yours" : "Your Reo";
     if (views.buy) views.buy.n = count;
@@ -754,6 +765,9 @@ function initBuy() {
     gsap.fromTo("#total", {scale: 1.15}, {scale: 1, duration: .4, ease: "back.out(3)"});
   };
   opts.forEach(o => o.onclick = () => { count = +o.dataset.n; upd(); });
+  $$(".popt").forEach(o => o.onclick = () => { payMode = o.dataset.pay; upd(); });
+  $("#giftWrap").onchange = upd; $("#giftNote").onchange = upd;
+  $("#giftText").oninput = () => { $("#giftCount").textContent = $("#giftText").value.length; };
   buyUpd = upd;
   colourListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
   colourBListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });

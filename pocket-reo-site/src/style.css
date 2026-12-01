@@ -721,3 +721,17 @@ s { opacity: .62; font-weight: 700; text-decoration-thickness: 2px; }
 .inbox { font-size: 14px; color: var(--ink-2); margin: 0 0 18px; }
 .inbox b { color: var(--ink); }
 .buybar s { opacity: .65; margin-right: 2px; }
+
+/* ================================================= v5: payment choice, gift options */
+.pay { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.popt { position: relative; text-align: left; border: 0; border-radius: 18px; padding: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; display: grid; gap: 4px; color: var(--ink); transition: box-shadow .25s; }
+.popt b { font-size: 17px; } .popt span { font-size: 13.5px; color: var(--ink-2); }
+.popt[aria-checked="true"] { box-shadow: inset 0 0 0 2.5px var(--acc); }
+.gift { display: grid; gap: 12px; }
+.gift-note textarea { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 14px; border: 0; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); resize: vertical; }
+.gift-note textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--acc); }
+.gift-note .fine { display: block; margin-top: 4px; }
+.summary .extra span, .summary .extra b { color: var(--ink-2); }
+.summary .split-pay { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 10%, transparent); font-size: 14.5px; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.summary .split-pay b { color: var(--ink); }
+@media (max-width: 420px) { .pay { grid-template-columns: 1fr; } }

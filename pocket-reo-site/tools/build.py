@@ -54,7 +54,7 @@ data = {
     "clips": [{"id": c, "src": "data:video/mp4;base64," + b64(os.path.join(SRC, "clips", c + ".mp4"))} for c in CLIPS if os.path.exists(os.path.join(SRC, "clips", c + ".mp4"))],
     "shots": shots(),
     "mini": mini_reo(),
-    "seller": {},          # fill in: name, address (for warranty returns), email, phone, orderUrl, appUrl
+    "seller": {},          # fill in: name, city (city and state), email, phone, orderUrl, appUrl
 }
 js = lambda s: s.replace("</script", "<\\/script")
 html = read("index.html")

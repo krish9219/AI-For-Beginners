@@ -24,13 +24,15 @@ Help and Get a pair (the manual and policies are linked from Help and the footer
 Open `tools/build.py`, find `"seller": {}` and fill it in (or edit `SELLER` at the top of `src/site.js`):
 
 * `name`: your name (Pocket Reo is sold by an independent creator, not a company)
-* `address`: where customers send a Reo for a warranty repair (with city and PIN; the Terms name the courts of your city)
+* `city`: city and state (shown on Help; the Terms name the courts of your city). The repair address is sent by email when a customer writes in, not shown on the site.
 * `email`, `phone` (also used for WhatsApp)
 * `orderUrl`: your checkout link (Razorpay / Instamojo / a WhatsApp link). Until then "Order now" shows a friendly
   "ordering opens soon" note with the colours and total the visitor picked.
 * `appUrl`: where people download the Reo One app
 
 Then run `python3 tools/build.py`. Until filled in, Help shows "contact details coming soon" instead of empty fields.
+
+**Cash on delivery:** ₹299 paid online to confirm, ₹99 charge, the ₹299 covers shipping both ways if the parcel is refused. **Gift:** note free, wrap ₹99 per order (`COD_ADVANCE`, `COD_FEE`, `WRAP` in `src/site.js`).
 
 **Prices:** early bird ₹1,999 each / ₹3,998 a pair for the first 100 Reos, regular ₹2,999 / ₹5,998 (`PRICE` and
 `REGULAR` in `src/site.js`, the texts in `src/index.html` and `src/partials/policies.html`). Charge the regular price
