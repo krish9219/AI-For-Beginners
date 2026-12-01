@@ -496,13 +496,13 @@ function buildExplode() {
   const front = new T.Group(), back = new T.Group(), oled = new T.Group(), board = new T.Group(), batt = new T.Group(), maskG = new T.Group();
   root.add(front, back, oled, board, batt, maskG);
   const kids = [...reo.pivot.children], body = kids[0];
-  const clip = n => { const m = body.material.clone(); m.clippingPlanes = [new T.Plane(new T.Vector3(0, 0, n), 0)]; m.side = T.DoubleSide; return m; };
+  const clip = n => { const m = R3.cutHole(body.material.clone()); m.clippingPlanes = [new T.Plane(new T.Vector3(0, 0, n), 0)]; m.side = T.DoubleSide; return m; };
   const fb = new T.Mesh(body.geometry, clip(1)), bb = new T.Mesh(body.geometry, clip(-1));
   front.add(fb); back.add(bb);
   const bodyMats = [fb.material, bb.material];
   colourListeners.push(() => setTimeout(() => bodyMats.forEach(m => m.color.copy(body.material.color)), 820));
   kids.slice(1).forEach(k => {
-    const mt = k.material, isMask = !!mt && (!!mt.alphaMap || k.geometry.type === "TubeGeometry" || mt.map === reo.screenTexture || mt.type === "MeshPhysicalMaterial");
+    const isMask = k.name === "mask";
     (isMask ? maskG : front).add(k);
   });
   // inside parts (simple, generic shapes)

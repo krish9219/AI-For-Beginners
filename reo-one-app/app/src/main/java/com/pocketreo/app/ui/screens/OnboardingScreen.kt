@@ -122,7 +122,7 @@ private fun HeroCycle() {
     val sfx = LocalSfx.current
     var face by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { val seq = listOf(0, 24, 3, 9, 29, 22, 2, 23); var k = 0; while (true) { delay(2200); k = (k + 1) % seq.size; face = seq[k] } }
-    PetDevice(width = 250.dp, onPat = { FxBus.bursts.tryEmit(Burst(it, Fx.Hearts, 10)); sfx.pat() }) { o, t ->
+    PetDevice(width = PetSize.Hero, onPat = { FxBus.bursts.tryEmit(Burst(it, Fx.Hearts, 10)); sfx.pat() }) { o, t ->
         vm.atlas.compose(o, face, false, vm.atlas.poseAt(face, t, 0))
     }
 }
@@ -135,8 +135,8 @@ private fun HeroPair() {
     val t by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "t")
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Row(horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.rotate(-6f)) { PetDevice(width = 140.dp, label = "REO") { o, now -> vm.atlas.compose(o, 3, false, vm.atlas.poseAt(3, now, 0)) } }
-            Box(Modifier.rotate(6f)) { PetDevice(width = 140.dp, label = "MIRA") { o, now -> vm.atlas.compose(o, 22, true, vm.atlas.poseAt(22, now, 300)) } }
+            Box(Modifier.rotate(-6f)) { PetDevice(width = PetSize.Small, label = "REO") { o, now -> vm.atlas.compose(o, 3, false, vm.atlas.poseAt(3, now, 0)) } }
+            Box(Modifier.rotate(6f)) { PetDevice(width = PetSize.Small, label = "MIRA") { o, now -> vm.atlas.compose(o, 22, true, vm.atlas.poseAt(22, now, 300)) } }
         }
         Canvas(Modifier.fillMaxWidth().height(200.dp)) {
             for (k in 0 until 3) {
@@ -174,7 +174,7 @@ private fun HeroPhone() {
             }
         }
         Box(Modifier.offset(118.dp, 90.dp).graphicsLayer { rotationZ = 10f + wob * 4f }) {
-            PetDevice(width = 112.dp, float = true) { o, t -> vm.atlas.compose(o, 9, false, vm.atlas.poseAt(9, t, 0)) }
+            PetDevice(width = PetSize.Small, float = true) { o, t -> vm.atlas.compose(o, 9, false, vm.atlas.poseAt(9, t, 0)) }
         }
     }
 }
@@ -186,7 +186,7 @@ private fun HeroBattery() {
     val inf = rememberInfiniteTransition(label = "bat")
     val fill by inf.animateFloat(0.15f, 1f, infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "f")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        PetDevice(width = 200.dp, charging = true) { o, t -> screens.chargeScreen(o, (fill * 100).toInt(), fill > 0.98f, t) }
+        PetDevice(width = PetSize.Hero, charging = true) { o, t -> screens.chargeScreen(o, (fill * 100).toInt(), fill > 0.98f, t) }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(stringResource(R.string.days_value, "2"), c.pinkDeep, icon = Icons.Rounded.Bolt)

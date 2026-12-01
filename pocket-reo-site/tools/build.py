@@ -37,14 +37,15 @@ def mini_reo():
     for m in re.finditer(r'<path android:fillColor="(#[0-9A-F]+)" android:pathData="([^"]+)"', xml):
         col, d = m.group(1), m.group(2)
         if col == "#050507" and screen is None:
-            x, y = map(float, re.match(r"M([\d.]+),([\d.]+)", d).groups()); h = re.search(r" h([\d.]+) a([\d.]+)", d)
-            r = float(h.group(2)); w = float(h.group(1)) + 2 * r; vh = float(re.search(r" v([\d.]+)", d).group(1)) + 2 * r
-            screen = (x - r, y, w, vh); paths.append(f'<path fill="#040506" d="{d}"/>'); continue
+            xy = [tuple(map(float, m2)) for m2 in re.findall(r"(-?[\d.]+),(-?[\d.]+)", d)]
+            xs, ys = [p[0] for p in xy], [p[1] for p in xy]
+            screen = (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)); paths.append(f'<path fill="#040506" d="{d}"/>'); continue
         if col in fills and (screen is None or col == "#DA6B6D"): paths.append(f'<path fill="{fills[col]}" d="{d}"/>')
-    x0, x1, y0, y1 = 26.0, 82.0, 20.0, 80.0
+    x0, x1, y0, y1 = 29.0, 79.0, 22.0, 84.0
     sx, sy, sw, sh = screen; pct = lambda v, a, n: f"{(v - a) / n * 100:.2f}%"
     svg = f'<svg viewBox="{x0} {y0} {x1 - x0} {y1 - y0}" aria-hidden="true">{"".join(paths)}</svg>'
-    return {"svg": svg, "screen": [pct(sx + sw * .04, x0, x1 - x0), pct(sy + sh * .06, y0, y1 - y0), pct(sx + sw * .96, x0, x1 - x0), pct(sy + sh * .94, y0, y1 - y0)]}
+    iw = sw * 22 / 24; ih = iw / 2                      # the 128 x 64 OLED, 1 mm inside the 24 x 13 mm window
+    return {"svg": svg, "screen": [pct(sx + (sw - iw) / 2, x0, x1 - x0), pct(sy + (sh - ih) / 2, y0, y1 - y0), pct(sx + (sw + iw) / 2, x0, x1 - x0), pct(sy + (sh + ih) / 2, y0, y1 - y0)]}
 
 faces = json.loads(read("faces.json"))
 data = {
@@ -58,7 +59,7 @@ data = {
 js = lambda s: s.replace("</script", "<\\/script")
 html = read("index.html")
 for k, v in {"STYLE": read("style.css"), "MANUAL": read("partials", "manual.html"), "FAQ": read("partials", "faq.html"),
-             "POLICIES": read("partials", "policies.html"), "REO3D": js(read("reo3d.js")), "SITE": js(read("site.js")),
+             "POLICIES": read("partials", "policies.html"), "DIMENSIONS": open(os.path.join(ROOT, "docs", "reo-dimensions.svg"), encoding="utf-8").read(), "REO3D": js(read("reo_spec.js") + "\n" + read("reo3d.js")), "SITE": js(read("site.js")),
              "DATA": js(json.dumps(data, ensure_ascii=False, separators=(",", ":")))}.items():
     assert "{{" + k + "}}" in html, k
     html = html.replace("{{" + k + "}}", v)

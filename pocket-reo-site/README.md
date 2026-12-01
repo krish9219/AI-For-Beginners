@@ -9,7 +9,9 @@ One self-contained page with nine tabs (Home, How it works, Features, App, Manua
 | `preview.html` | The same content without the `<html>` wrapper (used for the Claude preview link). |
 | `src/index.html` | Page markup, one `<section class="page">` per tab. `{{...}}` slots are filled by the build. |
 | `src/style.css`, `src/site.js` | Styles; router, scroll scenes, particles, demos. |
-| `src/reo3d.js` | The 3D Reo (three.js), modelled on the product photos. The **one source of the Reo's shape and colours**: the app's drawing and icon are generated from the same numbers (`reo-one-app/tools/reo_shape.py`). |
+| `src/reo_spec.js` | **The Reo's dimensions in millimetres** (body, peanut mask, screen 5 mm deep, ears, cheeks, label, loop, ring), measured from the photos. The single source: the 3D model, the clips, the app's drawing and icons and `docs/reo-dimensions.svg` are all generated from it. |
+| `src/reo3d.js` | The 3D Reo (three.js), built from `reo_spec.js`; colours of the five colourways. |
+| `docs/reo-dimensions.svg` | Front view with dimensions (also on the Specs tab). Generated. |
 | `src/partials/` | Manual, FAQ and policies text. |
 | `src/img/` | The five colourway photos and the group photo (WebP). |
 | `src/clips/` | The six MP4 clips (rendered, see below). |
@@ -50,10 +52,10 @@ not legal advice. Also check the dispatch time (2 business days) and delivery es
 
 ## Changing the Reo or the clips
 
-1. Edit `src/reo3d.js` (shape, colours).
-2. Re-render the clips: `python3 -m http.server 8766` in this folder, then `node tools/render_clips.js` (Playwright and
+1. Edit `src/reo_spec.js` (sizes in mm) or the colours in `src/reo3d.js`.
+2. App drawing, icons and the dimension drawing: `python3 ../reo-one-app/tools/reo_shape.py` (needs Node).
+3. Re-render the clips: `python3 -m http.server 8766` in this folder, then `node tools/render_clips.js` (Playwright and
    ffmpeg; about 3 minutes).
-3. Update the app's drawing and icon: copy the changed numbers into the top of `../reo-one-app/tools/reo_shape.py` and run it.
 4. `python3 tools/build.py`.
 
 The photos in `src/img/` are product renders supplied for the site; replace them with real photos when you have them

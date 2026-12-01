@@ -115,7 +115,7 @@ fun FacesScreen() {
         LaunchedEffect(i) { sfx.play(Sound.SheetOpen, 0.5f) }
         ModalBottomSheet(onDismissRequest = { sfx.play(Sound.SheetClose, 0.5f); open = null }, containerColor = c.bg, dragHandle = { BottomSheetDefaults.DragHandle(color = c.ink3) }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-                PetDevice(width = 250.dp, label = profile.petName.uppercase().take(8)) { o, t -> vm.atlas.compose(o, i, girl, vm.atlas.poseAt(i, t, 0)) }
+                PetDevice(width = PetSize.Hero, label = profile.petName.uppercase().take(8)) { o, t -> vm.atlas.compose(o, i, girl, vm.atlas.poseAt(i, t, 0)) }
                 Text(vm.faceName(i), style = MaterialTheme.typography.headlineMedium, color = c.ink)
                 Spacer(Modifier.height(16.dp))
                 BigButton(stringResource(R.string.wear_face), Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome, sound = Sound.Sparkle) {

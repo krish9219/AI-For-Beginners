@@ -74,7 +74,7 @@ fun UpdateScreen(onBack: () -> Unit) {
                     else -> {
                         // ---- current version
                         val screens = LocalScreens.current
-                        PetDevice(width = 210.dp, label = "REO") { oled, t ->
+                        PetDevice(width = PetSize.Hero, label = "REO") { oled, t ->
                             screens.center(oled, 12, "Firmware"); screens.center(oled, 40, p?.info?.version?.toString() ?: "?.?.?", 10)
                             screens.center(oled, 60, if (offer != null && p != null && offer!!.version > p.info.version) "Update ready" else "Up to date")
                         }
@@ -166,7 +166,7 @@ private fun Progress(o: OtaProgress) {
                 Size(size.width - 2 * st, size.height - 2 * st), style = Stroke(st, cap = StrokeCap.Round))
             if (o.phase != OtaPhase.Sending) drawArc(c.mint, spin, 40f, false, Offset(st, st), Size(size.width - 2 * st, size.height - 2 * st), style = Stroke(st * 0.5f, cap = StrokeCap.Round))
         }
-        PetDevice(width = 190.dp, charging = true, float = false) { oled, _ ->
+        PetDevice(width = PetSize.Hero, charging = true, float = false) { oled, _ ->
             screens.updateScreen(oled, (o.fraction * 100).toInt(), o.phase == OtaPhase.Restarting)
         }
     }
@@ -197,7 +197,7 @@ private fun Done(v: FwVersion?, demo: Boolean, onClose: () -> Unit) {
     val c = Reo.c
     val vm = LocalVm.current
     Spacer(Modifier.height(10.dp))
-    PetDevice(width = 240.dp) { o, t -> vm.atlas.compose(o, 27, false, vm.atlas.poseAt(27, t, 0)) }
+    PetDevice(width = PetSize.Hero) { o, t -> vm.atlas.compose(o, 27, false, vm.atlas.poseAt(27, t, 0)) }
     Text(stringResource(R.string.all_done), style = MaterialTheme.typography.displayMedium, color = c.ink)
     Text(if (demo && v != null) stringResource(R.string.now_on, v.toString()) else stringResource(R.string.done_confirm), style = MaterialTheme.typography.bodyLarge, color = c.ink2,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center)

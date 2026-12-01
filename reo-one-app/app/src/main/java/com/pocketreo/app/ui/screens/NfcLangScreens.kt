@@ -223,7 +223,7 @@ private fun TapPanel(state: NfcUi, onClose: () -> Unit) {
                         for (k in 0 until 3) { val p = (t + k / 3f) % 1f
                             drawCircle(c.pinkDeep.copy(alpha = (1 - p) * 0.45f), size.minDimension * (0.18f + 0.32f * p), Offset(size.width / 2, size.height * 0.62f), style = Stroke(4f)) }
                     }
-                    Box(Modifier.offset(y = 34.dp)) { PetDevice(width = 120.dp, float = false) { o, now -> vm.atlas.compose(o, 2, false, vm.atlas.poseAt(2, now, 0)) } }
+                    Box(Modifier.offset(y = 34.dp)) { PetDevice(width = PetSize.Small, float = false) { o, now -> vm.atlas.compose(o, 2, false, vm.atlas.poseAt(2, now, 0)) } }
                     Box(Modifier.offset(y = (-40).dp).graphicsLayer { translationY = phoneY * density; rotationZ = -8f }.size(70.dp, 120.dp)
                         .clip(RoundedCornerShape(14.dp)).background(c.plum).padding(5.dp)) {
                         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(c.cardHi), contentAlignment = Alignment.Center) {

@@ -215,7 +215,7 @@ private fun PetPreviewDialog(m: ChatMessage, profile: Profile, onDismiss: () -> 
         containerColor = c.card, title = { Text(if (m.sent) stringResource(R.string.chat_on_their_pet, profile.partnerName) else stringResource(R.string.chat_on_your_pet), color = c.ink) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                PetDevice(width = 230.dp, float = false, label = (if (m.sent) profile.partnerName else profile.petName).uppercase().take(8)) { o, t ->
+                PetDevice(width = PetSize.Hero, float = false, label = (if (m.sent) profile.partnerName else profile.petName).uppercase().take(8)) { o, t ->
                     if (m.isFace) screens.faceMessageView(o, m.face, m.sent, t, epoch)
                     else screens.messageView(o, m.text, if (m.time > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(m.time)) else "--:--")
                 }

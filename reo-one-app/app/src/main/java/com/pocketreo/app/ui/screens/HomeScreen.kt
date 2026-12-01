@@ -99,7 +99,7 @@ fun HomeScreen(nav: NavHostController, onTab: (Tab) -> Unit) {
         }, contentAlignment = Alignment.Center) {
             val offCharging = st != null && !st.switchOn && st.usb
             val updating = ota?.phase == OtaPhase.Sending || ota?.phase == OtaPhase.Verifying
-            PetDevice(width = 270.dp, charging = st?.usb == true, label = profile.petName.uppercase().take(8),
+            PetDevice(width = PetSize.Hero, charging = st?.usb == true, label = profile.petName.uppercase().take(8),
                 onPat = { pos ->
                     FxBus.bursts.tryEmit(Burst(pos, Fx.Hearts, 12)); sfx.pat(); vm.demo?.touch()
                 }) { o, t ->

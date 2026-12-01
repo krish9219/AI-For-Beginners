@@ -1,6 +1,6 @@
-/* Pocket Reo in three.js (r128), modelled on the product photos:
-   bean-shaped matte 3D-printed body, round bear ears (black rim, coloured inside), the black "mask" that frames the
-   OLED, solid cheeks, engraved REO, a top loop with a split ring, a two-strand lanyard and a carabiner.
+/* Pocket Reo in three.js (r128). Every dimension comes from reo_spec.js (millimetres, measured from the product photos):
+   gumdrop matte 3D-printed body, round bear ears (black rim, coloured inside), the peanut-shaped black mask with the OLED
+   set 5 mm inside it, solid cheeks, engraved REO, a top loop with a split ring, a two-strand lanyard and a carabiner.
    The screen plays the firmware's own face frames (FACES / FRAMES, decoded in site.js).
    Usage: const r = Reo3D.create(COLOURS[2]); scene.add(r.group); each frame: r.update(timeMs); r.setColour(c); r.setFace(i) */
 (function () {
@@ -15,6 +15,10 @@
     {id: "blue",     name: "Royal blue",    body: "#2449B8", ear: "#E6E8EE", cheek: "#E9EBF1", strap: "#1B1B1E", clip: "#7C7F86", accent: "#2449B8"},
   ];
   const BLACK = "#1E1E22";
+  /* millimetres -> scene units: the body is 44 mm tall = 1.743 units, its base at y = -0.80 */
+  const RS = window.ReoSpec, SP = RS.SPEC, U = 1.743 / SP.body.h, YC = -0.80 + SP.body.h / 2 * U;
+  const X = mm => mm * U, Y = mm => YC + mm * U;
+  const toU = pts => pts.map(([x, y]) => [X(x), Y(y)]);
   const lin = c => new T.Color(c).convertSRGBToLinear();
 
   /* ---------- shared textures ---------- */
@@ -27,49 +31,25 @@
   }
 
   /* ---------- geometry ---------- */
-  const se = (a, e) => Math.sign(a) * Math.pow(Math.abs(a), e);
-  /* bean: superellipsoid (squarish sides), wide dome, slightly wider and flat at the bottom, shallow front to back */
-  function bodyGeometry() {
-    const g = new T.SphereGeometry(1, 120, 90), p = g.attributes.position, v = new T.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      let x = se(v.x, 0.68), y = se(v.y, 0.86), z = se(v.z, 0.85);
-      const t = (y + 1) / 2;                                  // 0 bottom .. 1 top
-      const w = 1.0 + 0.04 * (1 - t) - 0.05 * Math.pow(t, 4);  // a touch wider low down, broad shoulders
-      x *= w; z *= w;
-      if (y < -0.7) y = -0.7 + (y + 0.7) * 0.45;           // flatter base
-      p.setXYZ(i, x * 0.93, y * 0.95, z * 0.72);
-    }
+  function bodyGeometry() {                         // the sphere, reshaped by reo_spec.js
+    const g = new T.SphereGeometry(1, 120, 90), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const q = RS.bodyPoint(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, X(q[0]), Y(q[1]), q[2] * U); }
     g.computeVertexNormals();
     return g;
   }
-  /* the mask outline in face units (x across, y up; the screen hole is centred at y 0.15): a peanut / goggle shape,
-     two round lobes either side of the screen and a dip in the middle of the top and bottom edges, like the photos */
-  const MASK = {cx: 0.475, cy: 0.15, rx: 0.265, ry: 0.355, dipTop: 0.425, dipBot: -0.135};
-  MASK.lx = MASK.cx + MASK.rx; MASK.top = MASK.cy + MASK.ry; MASK.bot = MASK.cy - MASK.ry;
-  function maskShape() {
-    const s = new T.Shape(), M = MASK, k = 0.552;
-    const B = (a, b, c) => s.bezierCurveTo(a[0], a[1], b[0], b[1], c[0], c[1]);
-    s.moveTo(M.lx, M.cy);
-    B([M.lx, M.cy + M.ry * k], [M.cx + M.rx * k, M.top], [M.cx, M.top]);                  // right lobe, top quarter
-    B([M.cx - M.rx * 0.6, M.top], [M.cx * 0.32, M.dipTop], [0, M.dipTop]);                // into the top dip
-    B([-M.cx * 0.32, M.dipTop], [-M.cx + M.rx * 0.6, M.top], [-M.cx, M.top]);
-    B([-M.cx - M.rx * k, M.top], [-M.lx, M.cy + M.ry * k], [-M.lx, M.cy]);                // left lobe
-    B([-M.lx, M.cy - M.ry * k], [-M.cx - M.rx * k, M.bot], [-M.cx, M.bot]);
-    B([-M.cx + M.rx * 0.6, M.bot], [-M.cx * 0.32, M.dipBot], [0, M.dipBot]);              // bottom dip
-    B([M.cx * 0.32, M.dipBot], [M.cx - M.rx * 0.6, M.bot], [M.cx, M.bot]);
-    B([M.cx + M.rx * k, M.bot], [M.lx, M.cy - M.ry * k], [M.lx, M.cy]);
-    return s;
+  /* cut the screen opening out of the body (the screen sits 5 mm deep, inside black walls) */
+  const HOLE = {cx: 0, cy: Y(SP.screen.y), hw: X(SP.screen.w / 2), hh: X(SP.screen.h / 2), r: X(SP.screen.r)};
+  function cutHole(mat) {
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uHole = {value: new T.Vector4(HOLE.cx, HOLE.cy, HOLE.hw, HOLE.hh)}; sh.uniforms.uHoleR = {value: HOLE.r};
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vObjPos;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObjPos = position;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vObjPos; uniform vec4 uHole; uniform float uHoleR;")
+        .replace("void main() {", "void main() {\n  vec2 q = abs(vObjPos.xy - uHole.xy) - uHole.zw + uHoleR;\n  if (vObjPos.z > 0.0 && length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uHoleR < 0.0) discard;");
+    };
+    mat.customProgramCacheKey = () => "reo-hole";
+    return mat;
   }
-  function roundRect(w, h, r) {
-    const s = new T.Shape(), x = -w / 2, y = -h / 2;
-    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
-    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
-    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s;
-  }
-
-  /* the mask outline as points, in face units */
-  function maskOutline() { return maskShape().getSpacedPoints(160).map(p => [p.x, p.y]); }
   function rr2d(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   /* an alpha mask in face coordinates for a plane of size w x h centred at (0, cy) */
   function alphaTex(w, h, cy, draw) {
@@ -109,6 +89,14 @@
     const v = pts.map(([x, y]) => new T.Vector3(x, y, zAt(x, y) + lift));
     return new T.TubeGeometry(new T.CatmullRomCurve3(v, true), pts.length * 2, radius, 10, true);
   }
+  /* the inside walls of the screen recess: from the mask's top surface straight down to the flat screen */
+  function recessWalls(pts, lift, zs) {
+    const pos = [], idx = [], n = pts.length;
+    pts.forEach(([x, y]) => { pos.push(x, y, zAt(x, y) + lift, x, y, zs); });
+    for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
   /* drape a flat geometry onto the body's front surface, lifted by `lift` */
   function drape(geo, lift) {
     const p = geo.attributes.position;
@@ -120,21 +108,24 @@
   /* ---------- the screen ---------- */
   function drawFace(ctx, frames, frame, glow, W, H) {
     ctx.fillStyle = "#040506"; ctx.fillRect(0, 0, W, H);
-    const sx = W / 128, sy = H / 64;
+    const sx = W / 128, sy = sx, oy = (H - 64 * sy) / 2;
+    ctx.save(); ctx.translate(0, oy);
     ctx.fillStyle = glow;
-    if (!frames) { ctx.beginPath(); ctx.arc(W * .37, H * .5, H * .18, 0, 7); ctx.arc(W * .63, H * .5, H * .18, 0, 7); ctx.fill(); return; }
+    if (!frames) { ctx.beginPath(); ctx.arc(W * .37, 32 * sy, 12 * sy, 0, 7); ctx.arc(W * .63, 32 * sy, 12 * sy, 0, 7); ctx.fill(); ctx.restore(); return; }
     const o = frame * 1024, d = Math.max(1, sx * .84);
     for (let y = 0; y < 64; y++) for (let xb = 0; xb < 16; xb++) {
       const b = frames[o + y * 16 + xb]; if (!b) continue;
       for (let k = 0; k < 8; k++) if (b & (0x80 >> k)) ctx.fillRect((xb * 8 + k) * sx, y * sy, d, d);
     }
+    ctx.restore();
   }
 
+  const named = (n, m) => { m.name = n; return m; };
   const cache = {}; const G = (k, f) => cache[k] || (cache[k] = f());   // geometry shared by every Reo on the page
   function create(colour, opts = {}) {
     const group = new T.Group(), pivot = new T.Group(); group.add(pivot);
     const mats = {
-      body: new T.MeshStandardMaterial({color: lin(colour.body), roughness: 0.78, metalness: 0, normalMap: layerLines(), normalScale: new T.Vector2(0.18, 0.18)}),
+      body: cutHole(new T.MeshStandardMaterial({color: lin(colour.body), roughness: 0.78, metalness: 0, normalMap: layerLines(), normalScale: new T.Vector2(0.18, 0.18)})),
       black: new T.MeshStandardMaterial({color: lin(BLACK), roughness: 0.62}),
       ear: new T.MeshStandardMaterial({color: lin(colour.ear), roughness: 0.75}),
       cheek: new T.MeshStandardMaterial({color: lin(colour.cheek), roughness: 0.7}),
@@ -147,40 +138,45 @@
     // ears: black rim (a flattened bun) + coloured inside, tilted outwards like the photos
     [-1, 1].forEach(s => {
       const ear = new T.Group();
-      const rim = new T.Mesh(G("earRim", () => new T.SphereGeometry(0.3, 40, 28)), mats.black); rim.scale.set(1, 1, 0.45); ear.add(rim);
-      const inner = new T.Mesh(G("earIn", () => new T.SphereGeometry(0.19, 32, 20)), mats.ear); inner.scale.set(1, 1, 0.32); inner.position.set(-s * 0.015, -0.015, 0.09); ear.add(inner);
-      ear.position.set(s * 0.6, 0.9, -0.06); ear.rotation.z = -s * 0.28; pivot.add(ear);
+      const E = SP.ear, er = X(E.r), ei = X(E.inner);
+      const rim = new T.Mesh(G("earRim", () => new T.SphereGeometry(er, 40, 28)), mats.black); rim.scale.set(1, 1, X(E.d / 2) / er); ear.add(rim);
+      const inner = new T.Mesh(G("earIn", () => new T.SphereGeometry(ei, 32, 20)), mats.ear); inner.scale.set(1, 1, X(E.d / 2) * .55 / ei);
+      inner.position.set(-s * X(E.shift), -X(E.shift), X(E.d / 2) * .62); ear.add(inner);
+      ear.position.set(s * X(E.x), Y(E.y), -0.06); ear.rotation.z = -s * 0.28; pivot.add(ear);
     });
-    // mask (raised black band, rounded rims) with the recessed screen inside it; both follow the body's curve
-    const MX = MASK.lx, MY0 = MASK.bot, MY1 = MASK.top;         // mask bounds on the face
-    const maskPts = maskOutline();
-    const HOLE = {w: 0.98, h: 0.48, r: 0.08, y: 0.15};
-    const mPlane = new T.PlaneGeometry(2 * MX + 0.1, MY1 - MY0 + 0.1, 96, 56); mPlane.translate(0, (MY0 + MY1) / 2, 0);
-    const mTex = G("maskTex", () => alphaTex(2 * MX + 0.1, MY1 - MY0 + 0.1, (MY0 + MY1) / 2, ctx => {
+    // mask: the peanut-shaped black bezel, standing SP.mask.lip proud of the body, following its curve
+    const M = SP.mask, lip = X(M.lip), maskPts = toU(RS.maskOutline(28)), holePts = toU(RS.openingOutline(10));
+    const mx0 = X(-(SP.screen.w / 2 + M.side + 1)), mx1 = -mx0, my0 = Y(SP.screen.y - SP.screen.h / 2 - M.bottom - 1.5), my1 = Y(SP.screen.y + SP.screen.h / 2 + M.top + 1);
+    const mw = mx1 - mx0, mh = my1 - my0, mcy = (my0 + my1) / 2;
+    const mPlane = new T.PlaneGeometry(mw, mh, 120, 64); mPlane.translate(0, mcy, 0);
+    const mTex = G("maskTex", () => alphaTex(mw, mh, mcy, ctx => {
       ctx.beginPath(); maskPts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = "destination-out"; rr2d(ctx, -HOLE.w / 2, HOLE.y - HOLE.h / 2, HOLE.w, HOLE.h, HOLE.r); ctx.fill();
+      ctx.globalCompositeOperation = "destination-out"; ctx.beginPath(); holePts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
     }));
     const maskMat = mats.black.clone(); maskMat.alphaMap = mTex; maskMat.alphaTest = 0.5;
-    pivot.add(new T.Mesh(G("mask", () => drape(mPlane, 0.07)), maskMat));
-    pivot.add(new T.Mesh(G("maskRim", () => drapedTube(maskPts, 0.045, 0.028)), mats.black));                 // rounded outer edge
-    const holePts = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
-      const px = Math.sign(c) * Math.pow(Math.abs(c), 0.35) * HOLE.w / 2, py = HOLE.y + Math.sign(sn) * Math.pow(Math.abs(sn), 0.35) * HOLE.h / 2; holePts.push([px, py]); }
-    pivot.add(new T.Mesh(G("holeRim", () => drapedTube(holePts, 0.06, 0.018)), mats.black));                  // rounded inner edge
-    const sc = document.createElement("canvas"); sc.width = 512; sc.height = 256; const sctx = sc.getContext("2d");
+    pivot.add(named("mask", new T.Mesh(G("mask", () => drape(mPlane, lip)), maskMat)));
+    pivot.add(named("mask", new T.Mesh(G("maskRim", () => drapedTube(maskPts, lip - X(M.edge) * .7, X(M.edge))), mats.black)));      // rounded outer edge
+    pivot.add(named("mask", new T.Mesh(G("holeRim", () => drapedTube(holePts, lip - X(.25), X(.45))), mats.black)));                 // rounded lip of the opening
+    // the screen: flat, SP.screen.recess mm below the mask's surface, inside black walls
+    const zs = zAt(HOLE.cx, HOLE.cy) + lip - X(SP.screen.recess);
+    const wallMat = new T.MeshStandardMaterial({color: lin("#141417"), roughness: 0.7, side: T.DoubleSide});
+    pivot.add(named("mask", new T.Mesh(G("walls", () => recessWalls(holePts, lip, zs)), wallMat)));
+    const SW = 512, SH = Math.round(512 * SP.screen.h / SP.screen.w);
+    const sc = document.createElement("canvas"); sc.width = SW; sc.height = SH; const sctx = sc.getContext("2d");
     const stex = new T.CanvasTexture(sc); stex.encoding = T.sRGBEncoding; stex.anisotropy = 4;
-    const sGeo = new T.PlaneGeometry(HOLE.w + 0.04, HOLE.h + 0.04, 40, 20); sGeo.translate(0, HOLE.y, 0);
-    const screen = new T.Mesh(G("screen", () => drape(sGeo, 0.035)), new T.MeshBasicMaterial({map: stex, toneMapped: false})); pivot.add(screen);
-    const glass = new T.Mesh(screen.geometry, new T.MeshPhysicalMaterial({color: 0xffffff, transparent: true, opacity: 0.07, roughness: 0.05, clearcoat: 1}));
-    glass.position.z = 0.003; pivot.add(glass);
+    const screen = new T.Mesh(G("screen", () => { const g = new T.PlaneGeometry(X(SP.screen.w), X(SP.screen.h)); g.translate(HOLE.cx, HOLE.cy, zs); return g; }),
+      new T.MeshBasicMaterial({map: stex, toneMapped: false})); pivot.add(named("mask", screen));
+    const glass = new T.Mesh(screen.geometry, new T.MeshPhysicalMaterial({color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.05, clearcoat: 1}));
+    glass.position.z = 0.004; pivot.add(named("mask", glass));
     // cheeks
     [-1, 1].forEach(s => {
-      const g = new T.CircleGeometry(0.145, 40); g.scale(1, 0.56, 1); g.translate(s * 0.54, -0.33, 0);
+      const g = new T.CircleGeometry(X(SP.cheek.rx), 40); g.scale(1, SP.cheek.ry / SP.cheek.rx, 1); g.translate(s * X(SP.cheek.x), Y(SP.cheek.y), 0);
       pivot.add(new T.Mesh(G("cheek" + s, () => drape(g, 0.006)), mats.cheek));
     });
     // engraved name
     const lc = document.createElement("canvas"); lc.width = 256; lc.height = 96; const lx = lc.getContext("2d");
     const ltex = new T.CanvasTexture(lc);
-    const lGeo = new T.PlaneGeometry(0.62, 0.23, 10, 4); lGeo.translate(0, -0.56, 0);
+    const lh = X(SP.label.h) * 96 / 50, lGeo = new T.PlaneGeometry(lh * 256 / 96, lh, 10, 4); lGeo.translate(0, Y(SP.label.y), 0);
     const label = new T.Mesh(G("label", () => drape(lGeo, 0.004)), new T.MeshBasicMaterial({map: ltex, transparent: true, depthWrite: false})); pivot.add(label);
     function drawLabel() {
       lx.clearRect(0, 0, 256, 96); lx.font = "900 70px Nunito, Arial Rounded MT Bold, sans-serif"; lx.textAlign = "center"; lx.textBaseline = "middle";
@@ -191,14 +187,15 @@
     }
     drawLabel();
     // top loop + split ring
-    const loop = new T.Mesh(G("loop", () => new T.TorusGeometry(0.13, 0.045, 14, 32, Math.PI)), mats.body); loop.position.set(0, 0.97, -0.02); pivot.add(loop);
-    const ring = new T.Mesh(G("ring", () => new T.TorusGeometry(0.15, 0.022, 12, 40)), mats.metal); ring.position.set(0.02, 1.14, -0.02); ring.rotation.set(0.2, 1.2, 0); pivot.add(ring);
+    const loopMat = mats.body.clone(); loopMat.onBeforeCompile = () => {}; loopMat.customProgramCacheKey = () => "loop"; mats.loop = loopMat;
+    const loop = new T.Mesh(G("loop", () => new T.TorusGeometry(X(SP.loop.r), X(SP.loop.t), 14, 32, Math.PI)), loopMat); loop.position.set(0, Y(SP.loop.y), -0.02); pivot.add(loop);
+    const ring = new T.Mesh(G("ring", () => new T.TorusGeometry(X(SP.ring.r), X(SP.ring.t), 12, 40)), mats.metal); ring.position.set(0.02, Y(SP.ring.y), -0.02); ring.rotation.set(0.2, 1.2, 0); pivot.add(ring);
     // lanyard (two strands) to a carabiner, hanging down the right side
     const strapGroup = new T.Group(); pivot.add(strapGroup);
     if (opts.strap !== false) {
       for (let k = 0; k < 2; k++) {
         const o = k * 0.085;
-        const curve = new T.CatmullRomCurve3([new T.Vector3(0.1, 1.15, -0.05), new T.Vector3(0.7 + o, 1.12, -0.25), new T.Vector3(1.18 + o, 0.55, -0.3),
+        const curve = new T.CatmullRomCurve3([new T.Vector3(0.1, Y(SP.ring.y), -0.05), new T.Vector3(0.7 + o, Y(SP.ring.y) - 0.02, -0.25), new T.Vector3(1.18 + o, 0.55, -0.3),
           new T.Vector3(1.28 + o, -0.25, -0.15), new T.Vector3(1.22 + o * .5, -0.95, 0.05)]);
         strapGroup.add(new T.Mesh(G("strap" + k, () => new T.TubeGeometry(curve, 64, 0.048, 10, false)), mats.strap));
       }
@@ -214,7 +211,7 @@
       let fr = 0;
       if (frameOverride !== null) fr = frameOverride;
       else if (F && F.faces[face]) { const s = F.faces[face].seq; fr = s[Math.floor(t / (F.faces[face].ms || 100)) % s.length]; }
-      if (fr !== lastFrame || !F) { drawFace(sctx, F && F.frames, fr, glow, 512, 256); stex.needsUpdate = true; lastFrame = fr; }
+      if (fr !== lastFrame || !F) { drawFace(sctx, F && F.frames, fr, glow, SW, SH); stex.needsUpdate = true; lastFrame = fr; }
     }
     return {
       group, pivot, screenCanvas: sc, screenCtx: sctx, screenTexture: stex, strap: strapGroup,
@@ -222,18 +219,19 @@
       setFace(i) { face = i; frameOverride = null; lastFrame = -1; },
       showText(lines) {        // draw a message on the screen (pixel font), until setFace() is called
         frameOverride = -2; lastFrame = -2;
-        sctx.fillStyle = "#040506"; sctx.fillRect(0, 0, 512, 256); sctx.fillStyle = glow; sctx.textAlign = "center";
-        sctx.font = "28px Silkscreen, monospace"; if (lines[1]) { sctx.fillText(lines[0], 256, 64); sctx.fillRect(40, 84, 432, 4); }
-        sctx.font = "54px Silkscreen, monospace"; sctx.fillText(lines[1] || lines[0], 256, lines[1] ? 172 : 148); stex.needsUpdate = true;
+        const oy = (SH - 256) / 2;
+        sctx.fillStyle = "#040506"; sctx.fillRect(0, 0, SW, SH); sctx.fillStyle = glow; sctx.textAlign = "center";
+        sctx.font = "28px Silkscreen, monospace"; if (lines[1]) { sctx.fillText(lines[0], 256, oy + 64); sctx.fillRect(40, oy + 84, 432, 4); }
+        sctx.font = "54px Silkscreen, monospace"; sctx.fillText(lines[1] || lines[0], 256, oy + (lines[1] ? 172 : 148)); stex.needsUpdate = true;
       },
       setColour(c) {
         colour = c;
-        mats.body.color.copy(lin(c.body)); mats.ear.color.copy(lin(c.ear)); mats.cheek.color.copy(lin(c.cheek));
+        mats.body.color.copy(lin(c.body)); mats.loop.color.copy(lin(c.body)); mats.ear.color.copy(lin(c.ear)); mats.cheek.color.copy(lin(c.cheek));
         mats.strap.color.copy(lin(c.strap)); mats.metal.color.copy(lin(c.clip)); drawLabel();
       },
       tweenColour(c, k) {      // 0..1 blend towards c (for smooth colour changes)
         const mix = (m, a, b) => m.color.copy(lin(a)).lerp(lin(b), k);
-        mix(mats.body, colour.body, c.body); mix(mats.ear, colour.ear, c.ear); mix(mats.cheek, colour.cheek, c.cheek);
+        mix(mats.body, colour.body, c.body); mix(mats.loop, colour.body, c.body); mix(mats.ear, colour.ear, c.ear); mix(mats.cheek, colour.cheek, c.cheek);
         mix(mats.strap, colour.strap, c.strap); mix(mats.metal, colour.clip, c.clip);
         if (k >= 1) { colour = c; drawLabel(); }
       },
@@ -258,5 +256,5 @@
     const rim = new T.DirectionalLight(0xffffff, 0.6); rim.position.set(2, 3, -5); scene.add(rim);
   }
 
-  window.Reo3D = {COLOURS, create, shadow, lights};
+  window.Reo3D = {COLOURS, create, shadow, lights, cutHole, SPEC: SP, U, Y};
 })();

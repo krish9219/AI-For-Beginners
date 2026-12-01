@@ -46,7 +46,7 @@ fun AboutScreen(onBack: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             TopBar(stringResource(R.string.about_title), onBack)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                PetDevice(width = 220.dp) { o, _ ->
+                PetDevice(width = PetSize.Hero) { o, _ ->
                     screens.text(o, 1, 9, "About Pocket Reo"); screens.text(o, 1, 22, "A pocket pet for two."); screens.text(o, 1, 32, "Pair it with a friend,")
                     screens.text(o, 1, 42, "chat, swap faces, play"); screens.text(o, 1, 52, "- no phone, Wi-Fi or"); screens.text(o, 1, 62, "account needed.")
                 }

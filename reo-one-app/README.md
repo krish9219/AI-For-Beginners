@@ -31,10 +31,14 @@ Royal blue (`core/PetColor.kt`: body, inside of the ears, cheeks, lanyard, clip 
 setup or in My Reo, and every screen fades to the matching palette (contrast-checked in light and dark). On Android 12+
 "Use my phone's colours" switches to the wallpaper palette (Material You) instead.
 
-The pet is drawn from one shared shape: `tools/reo_shape.py` holds the website's 3D model numbers
-(`pocket-reo-site/src/reo3d.js`: gumdrop body, bear ears, the peanut-shaped black mask round the screen, cheeks, loop)
-and writes `ui/components/ReoShape.kt` plus the launcher and splash icons. If you change the 3D model, copy the new
-numbers into the top of `reo_shape.py` and run it, so the app, icon and website stay identical.
+The pet is drawn to its real dimensions. They live in one file, `pocket-reo-site/src/reo_spec.js` (millimetres,
+measured from the product photos; see `pocket-reo-site/docs/reo-dimensions.svg`), which also drives the website's 3D model.
+`tools/reo_shape.py` runs that file with Node and writes `ui/components/ReoShape.kt`, the launcher and splash icons and
+the dimension drawing. After changing the spec: `python3 tools/reo_shape.py`.
+
+The rule for screens: the pet is drawn in a frame 50 mm wide and 56.25 mm tall (body plus 2 mm each side, ring to base),
+so `PetDevice(width = w)` is always `w × ReoShape.HEIGHT` tall, and screens use only two sizes, `PetSize.Hero` (250 dp)
+and `PetSize.Small` (130 dp).
 
 ## Languages
 
