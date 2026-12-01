@@ -1,5 +1,5 @@
 /* Pocket Reo dimensions: the ONE source of the Reo's shape, in millimetres.
-   Measured from the product photos. Everything else is generated from this file:
+   Measured from the product photos and confirmed on rendered checks. Everything else is generated from this file:
      - the website's 3D model (reo3d.js) and the video clips
      - the app's drawing and launcher / splash icons (reo-one-app/tools/reo_shape.py runs this file with Node)
    Coordinates: x to the right, y up, z towards the viewer; origin = centre of the body (ears, loop and ring excluded).
@@ -7,14 +7,14 @@
 (function (root) {
   const SPEC = {
     body:   {w: 46, h: 44, d: 36},                    // gumdrop body: width, height, depth
-    screen: {w: 24, h: 13, r: 1.5, y: 0, recess: 5}, // the OLED window, its corner radius, centre height; sits 5 mm inside the mask
-    mask:   {side: 7.5, top: 2.6, dip: 1.1, bottom: 3.0, lip: 1.2, edge: 0.7, lobe: 10.5},
-            // peanut-shaped black bezel round the screen: reaches 7.5 mm past each side of the screen, 2.6 mm above it at
-            // the lobes (peak at x = ±10.5), only 1.1 mm above it in the middle (the dip), 3 mm below it; stands 1.2 mm
-            // proud of the body with a 0.7 mm rounded edge
+    screen: {w: 24, h: 13, r: 1.5, y: 1.5, recess: 7}, // the OLED window, corner radius, centre height, and how deep it sits
+    mask:   {side: 4.0, top: 2.2, dip: 0.6, bottom: 2.2, bdip: 0.6, lobe: 7.3, edge: 0.5},
+            // the peanut-shaped pocket in the body (its mouth flush with the surface): reaches 4 mm past each side of the screen,
+            // 2.2 mm above and below it at the round lobes (peaks at x = ±7.3), 0.6 mm in the middle of the top and bottom
+            // (the dips). Inside it a black funnel slopes down to the screen, which sits screen.recess (7) mm below the surface
     ear:    {x: 15.2, y: 20.3, r: 7.1, inner: 4.4, shift: 0.4, d: 6.4},  // black rim, coloured inside nudged 0.4 mm inwards
-    cheek:  {x: 13.3, y: -12.4, rx: 4.2, ry: 2.0},
-    label:  {y: -15.9, h: 3.0},                       // engraved "REO": centre height, cap height
+    cheek:  {x: 13.6, y: -11.4, rx: 4.2, ry: 2.0},
+    label:  {y: -14.8, h: 3.0},                       // engraved "REO": centre height, cap height
     loop:   {y: 21.4, r: 3.2, t: 1.1},                // body-coloured loop on top (radius to tube centre, tube radius)
     ring:   {y: 27.9, r: 3.8, t: 0.55},               // split ring through the loop (centre height, radius, wire)
     usb:    {w: 9, h: 3.2},                           // USB-C opening at the bottom
@@ -61,7 +61,7 @@
   /* the mask's outer outline (peanut / goggles), mm, as cubic segments [p0, p1, p2, p3] */
   function maskSegments() {
     const S = SPEC.screen, M = SPEC.mask, k = 0.552;
-    const W = S.w / 2 + M.side, xl = M.lobe, top = S.y + S.h / 2 + M.top, dip = S.y + S.h / 2 + M.dip, bot = S.y - S.h / 2 - M.bottom;
+    const W = S.w / 2 + M.side, xl = M.lobe, top = S.y + S.h / 2 + M.top, dip = S.y + S.h / 2 + M.dip, bot = S.y - S.h / 2 - M.bottom, bdip = S.y - S.h / 2 - M.bdip;
     const ym = (top + bot) / 2, hr = (top - bot) / 2;
     const seg = [];
     let p = [W, ym];
@@ -71,7 +71,8 @@
     C([-xl * 0.35, dip], [-xl * 0.55, top], [-xl, top]);
     C([-xl - (W - xl) * k, top], [-W, ym + hr * k], [-W, ym]);          // left end
     C([-W, ym - hr * k], [-xl - (W - xl) * k, bot], [-xl, bot]);
-    C([-xl * 0.45, bot - 0.6], [xl * 0.45, bot - 0.6], [xl, bot]);      // bottom edge, gently convex
+    C([-xl * 0.55, bot], [-xl * 0.35, bdip], [0, bdip]);                // up into the bottom dip
+    C([xl * 0.35, bdip], [xl * 0.55, bot], [xl, bot]);
     C([xl + (W - xl) * k, bot], [W, ym - hr * k], [W, ym]);
     return seg;
   }

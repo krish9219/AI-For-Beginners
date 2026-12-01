@@ -9,7 +9,7 @@ One self-contained page with nine tabs (Home, How it works, Features, App, Manua
 | `preview.html` | The same content without the `<html>` wrapper (used for the Claude preview link). |
 | `src/index.html` | Page markup, one `<section class="page">` per tab. `{{...}}` slots are filled by the build. |
 | `src/style.css`, `src/site.js` | Styles; router, scroll scenes, particles, demos. |
-| `src/reo_spec.js` | **The Reo's dimensions in millimetres** (body, peanut mask, screen 5 mm deep, ears, cheeks, label, loop, ring), measured from the photos. The single source: the 3D model, the clips, the app's drawing and icons and `docs/reo-dimensions.svg` are all generated from it. |
+| `src/reo_spec.js` | **The Reo's dimensions in millimetres** (body, the peanut-shaped pocket with the screen sunk 7 mm deep, ears, cheeks, label, loop, ring), measured from the photos. The single source: the 3D model, the clips, the app's drawing and icons and `docs/reo-dimensions.svg` are all generated from it. |
 | `src/reo3d.js` | The 3D Reo (three.js), built from `reo_spec.js`; colours of the five colourways. |
 | `docs/reo-dimensions.svg` | Front view with dimensions (also on the Specs tab). Generated. |
 | `src/partials/` | Manual, FAQ and policies text. |

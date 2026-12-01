@@ -42,7 +42,8 @@ object PetSize { val Hero = 250.dp; val Small = 130.dp }
 
 /**
  * The Pocket Reo keychain, drawn to its real dimensions (pocket-reo-site/src/reo_spec.js, via [ReoShape]): gumdrop matte
- * body, round bear ears with a coloured inside, the peanut-shaped black mask with the live OLED set 5 mm inside it,
+ * body, round bear ears with a coloured inside, the live OLED sunk 7 mm into the body at the bottom of a black
+ * peanut-shaped pocket,
  * cheeks, the engraved name, a top loop with a split ring. Colours come from the pet's colourway ([LocalPetColor]).
  * The drawing is always [width] wide and width * [ReoShape.HEIGHT] tall (plus room for its shadow). Tap it to pat.
  */
@@ -162,10 +163,15 @@ private fun drawReo(d: DrawScope, pc: PetColor, dark: Boolean, tm: TextMeasurer,
     // side button
     drawRoundRect(shade, Offset(w * (.5f + S.BODY_HALF - S.MM * .6f), w * (S.SCREEN_Y + S.MM * 2)), Size(w * S.MM * 1.1f, w * S.MM * 5), CornerRadius(w * S.MM * .55f))
     // mask + screen bezel
+    // the peanut-shaped pocket: its sloped black walls run [ReoShape.RECESS] down into the body to the screen;
+    // the top wall is in shadow, light catches the bottom wall (as in the product photos)
     val mask = polyPath(S.MASK, w)
-    drawPath(mask, black)
-    drawPath(mask, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent), startY = w * (S.SCREEN_Y - S.MM * 3), endY = w * (S.SCREEN_Y + S.SCREEN_H / 2)))
-    drawPath(mask, Color.White.copy(alpha = if (dark) 0.14f else 0.06f), style = Stroke(w * S.MM * .4f))      // its rounded edge
+    drawPath(mask, Color.Black.copy(alpha = 0.10f), style = Stroke(w * S.MM * 1.6f))                         // soft shadow round the mouth
+    drawPath(mask, Brush.verticalGradient(listOf(Color(0xFF09090B), Color(0xFF141418), Color(0xFF25252B), Color(0xFF3A3A43)),
+        startY = w * (S.SCREEN_Y - S.MM * 2.4f), endY = w * (S.SCREEN_Y + S.SCREEN_H + S.MM * 2.4f)))
+    drawPath(mask, Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.35f)),
+        startX = w * (.5f - S.SCREEN_W / 2 - S.MM * 4), endX = w * (.5f + S.SCREEN_W / 2 + S.MM * 4)))               // side walls turn away
+    drawPath(mask, Color.White.copy(alpha = if (dark) 0.16f else 0.10f), style = Stroke(w * S.MM * .3f))      // the mouth's rounded edge
     drawPath(polyPath(S.OPENING, w), Color(0xFF050507))
     // cheeks
     for (sgn in listOf(-1f, 1f)) {

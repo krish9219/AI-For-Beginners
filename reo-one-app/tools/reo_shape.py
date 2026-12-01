@@ -46,9 +46,9 @@ internal object ReoShape {{
     /** body outline (front silhouette), x/y pairs, closed */
     val BODY = floatArrayOf({pts(D["body"])})
     const val BODY_TOP = {f(ay(SP["body"]["h"] / 2))}; const val BODY_BOTTOM = {f(ay(-SP["body"]["h"] / 2))}; const val BODY_HALF = {f(SP["body"]["w"] / 2 / FRAME_W)}
-    /** the peanut-shaped black mask, x/y pairs, closed */
+    /** the mouth of the peanut-shaped black pocket (flush with the body), x/y pairs, closed */
     val MASK = floatArrayOf({pts(D["mask"])})
-    /** the screen opening (rounded rectangle), x/y pairs, closed; the screen sits {S["recess"]:g} mm inside it */
+    /** the screen opening (rounded rectangle), x/y pairs, closed; the screen sits {S["recess"]:g} mm down inside the pocket */
     val OPENING = floatArrayOf({pts(D["opening"])})
     const val SCREEN_X = {f(ax(-S["w"] / 2))}; const val SCREEN_Y = {f(ay(S["y"] + S["h"] / 2))}; const val SCREEN_W = {f(S["w"] / FRAME_W)}; const val SCREEN_H = {f(S["h"] / FRAME_W)}; const val SCREEN_R = {f(S["r"] / FRAME_W)}
     const val RECESS = {f(S["recess"] / FRAME_W)}
@@ -128,11 +128,11 @@ def dim(x0, y0, x1, y1, label, off, vertical=False, side=1):
 bw, bh = SP["body"]["w"], SP["body"]["h"]; mw_ = S["w"] / 2 + M["side"]
 sv.append(dim(px(-bw / 2), py(-bh / 2), px(bw / 2), py(-bh / 2), f'body {bw:g} mm', 48))
 sv.append(dim(px(bw / 2), py(bh / 2), px(bw / 2), py(-bh / 2), f'{bh:g} mm', 70, True))
-sv.append(dim(px(-mw_), py(S["y"] - S["h"] / 2 - M["bottom"]), px(mw_), py(S["y"] - S["h"] / 2 - M["bottom"]), f'mask {2 * mw_:g} mm', py(-bh / 2) - py(S["y"] - S["h"] / 2 - M["bottom"]) + 22))
+sv.append(dim(px(-mw_), py(S["y"] - S["h"] / 2 - M["bottom"]), px(mw_), py(S["y"] - S["h"] / 2 - M["bottom"]), f'pocket {2 * mw_:g} mm', py(-bh / 2) - py(S["y"] - S["h"] / 2 - M["bottom"]) + 22))
 sv.append(dim(px(-S["w"] / 2), py(S["y"] + S["h"] / 2), px(S["w"] / 2), py(S["y"] + S["h"] / 2), f'screen {S["w"]:g} × {S["h"]:g} mm', -(py(S["y"] + S["h"] / 2) - py(TOP_Y)) - 6))
 sv.append(dim(px(-bw / 2), py(S["y"] + S["h"] / 2), px(-bw / 2), py(S["y"] - S["h"] / 2), f'{S["h"]:g} mm', -30, True, -1))
-notes = [f'Screen {S["w"]:g} × {S["h"]:g} mm, set {S["recess"]:g} mm deep inside the mask; the mask stands {M["lip"]:g} mm proud of the body.',
-         f'Mask edge: {M["side"]:g} mm beside the screen, {M["top"]:g} mm above it at the lobes, {M["dip"]:g} mm at the dip, {M["bottom"]:g} mm below.']
+notes = [f'Screen {S["w"]:g} × {S["h"]:g} mm, sunk {S["recess"]:g} mm into the body at the bottom of a black peanut-shaped pocket.',
+         f'Pocket mouth: {M["side"]:g} mm beside the screen, {M["top"]:g} mm above and {M["bottom"]:g} mm below at the lobes, {M["dip"]:g} mm at the dips.']
 for i, n in enumerate(notes):
     sv.append(f'<text x="{Wd / 2:.0f}" y="{Hd - 40 + i * 20:.0f}" text-anchor="middle" font-size="13" fill="#6b5860" font-family="Nunito, sans-serif">{n}</text>')
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {Wd:.0f} {Hd:.0f}" width="{Wd:.0f}" height="{Hd:.0f}" role="img" aria-label="Pocket Reo front view with dimensions">'

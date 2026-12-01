@@ -1,6 +1,6 @@
 /* Pocket Reo in three.js (r128). Every dimension comes from reo_spec.js (millimetres, measured from the product photos):
    gumdrop matte 3D-printed body, round bear ears (black rim, coloured inside), the peanut-shaped black mask with the OLED
-   set 5 mm inside it, solid cheeks, engraved REO, a top loop with a split ring, a two-strand lanyard and a carabiner.
+   set 7 mm deep inside it, solid cheeks, engraved REO, a top loop with a split ring, a two-strand lanyard and a carabiner.
    The screen plays the firmware's own face frames (FACES / FRAMES, decoded in site.js).
    Usage: const r = Reo3D.create(COLOURS[2]); scene.add(r.group); each frame: r.update(timeMs); r.setColour(c); r.setFace(i) */
 (function () {
@@ -37,18 +37,51 @@
     g.computeVertexNormals();
     return g;
   }
-  /* cut the screen opening out of the body (the screen sits 5 mm deep, inside black walls) */
-  const HOLE = {cx: 0, cy: Y(SP.screen.y), hw: X(SP.screen.w / 2), hh: X(SP.screen.h / 2), r: X(SP.screen.r)};
+  /* cut the peanut opening out of the body's front; a black funnel inside it leads down to the screen */
+  const HOLE = {cx: 0, cy: Y(SP.screen.y)};
+  let cutTex = null, cutRect = null;
   function cutHole(mat) {
     mat.onBeforeCompile = sh => {
-      sh.uniforms.uHole = {value: new T.Vector4(HOLE.cx, HOLE.cy, HOLE.hw, HOLE.hh)}; sh.uniforms.uHoleR = {value: HOLE.r};
+      sh.uniforms.uCut = {value: cutTex}; sh.uniforms.uCutRect = {value: cutRect};
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vObjPos;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObjPos = position;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vObjPos; uniform vec4 uHole; uniform float uHoleR;")
-        .replace("void main() {", "void main() {\n  vec2 q = abs(vObjPos.xy - uHole.xy) - uHole.zw + uHoleR;\n  if (vObjPos.z > 0.0 && length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uHoleR < 0.0) discard;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vObjPos; uniform sampler2D uCut; uniform vec4 uCutRect;")
+        .replace("void main() {", "void main() {\n  vec2 cuv = (vObjPos.xy - uCutRect.xy) / uCutRect.zw;\n  if (vObjPos.z > 0.0 && cuv.x > 0.0 && cuv.x < 1.0 && cuv.y > 0.0 && cuv.y < 1.0 && texture2D(uCut, cuv).r > 0.5) discard;");
     };
     mat.customProgramCacheKey = () => "reo-hole";
     return mat;
+  }
+  /* points of a closed outline, resampled by angle around (cx, cy): n points, one per direction */
+  function byAngle(pts, cx, cy, n) {
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); let best = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+        const ex = x2 - x1, ey = y2 - y1, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-12) continue;
+        const t = ((x1 - cx) * ey - (y1 - cy) * ex) / den, u = ((x1 - cx) * dy - (y1 - cy) * dx) / den;
+        if (t > 0 && u >= 0 && u <= 1) best = Math.max(best, t);
+      }
+      out.push([cx + dx * best, cy + dy * best]);
+    }
+    return out;
+  }
+  /* the funnel: from the peanut outline on the body's surface down to the screen outline, rounded at the mouth */
+  function funnel(outer, inner, zs, rings = 14) {
+    const n = outer.length, pos = [], idx = [];
+    for (let j = 0; j <= rings; j++) {
+      const t = j / rings, sx = 1 - Math.pow(1 - t, 2.2), sz = Math.pow(t, 1.25);
+      for (let k = 0; k < n; k++) {
+        const [ox, oy] = outer[k], [ix, iy] = inner[k];
+        const x = ox + (ix - ox) * sx, y = oy + (iy - oy) * sx, zt = zAt(ox, oy);
+        pos.push(x, y, zt + (zs - zt) * sz);
+      }
+    }
+    for (let j = 0; j < rings; j++) for (let k = 0; k < n; k++) {
+      const a = j * n + k, b = j * n + (k + 1) % n, c = a + n, d = b + n; idx.push(a, c, b, b, c, d);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return g;
   }
   function rr2d(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   /* an alpha mask in face coordinates for a plane of size w x h centred at (0, cy) */
@@ -88,14 +121,6 @@
   function drapedTube(pts, lift, radius) {
     const v = pts.map(([x, y]) => new T.Vector3(x, y, zAt(x, y) + lift));
     return new T.TubeGeometry(new T.CatmullRomCurve3(v, true), pts.length * 2, radius, 10, true);
-  }
-  /* the inside walls of the screen recess: from the mask's top surface straight down to the flat screen */
-  function recessWalls(pts, lift, zs) {
-    const pos = [], idx = [], n = pts.length;
-    pts.forEach(([x, y]) => { pos.push(x, y, zAt(x, y) + lift, x, y, zs); });
-    for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
-    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    return g;
   }
   /* drape a flat geometry onto the body's front surface, lifted by `lift` */
   function drape(geo, lift) {
@@ -144,30 +169,30 @@
       inner.position.set(-s * X(E.shift), -X(E.shift), X(E.d / 2) * .62); ear.add(inner);
       ear.position.set(s * X(E.x), Y(E.y), -0.06); ear.rotation.z = -s * 0.28; pivot.add(ear);
     });
-    // mask: the peanut-shaped black bezel, standing SP.mask.lip proud of the body, following its curve
-    const M = SP.mask, lip = X(M.lip), maskPts = toU(RS.maskOutline(28)), holePts = toU(RS.openingOutline(10));
-    const mx0 = X(-(SP.screen.w / 2 + M.side + 1)), mx1 = -mx0, my0 = Y(SP.screen.y - SP.screen.h / 2 - M.bottom - 1.5), my1 = Y(SP.screen.y + SP.screen.h / 2 + M.top + 1);
-    const mw = mx1 - mx0, mh = my1 - my0, mcy = (my0 + my1) / 2;
-    const mPlane = new T.PlaneGeometry(mw, mh, 120, 64); mPlane.translate(0, mcy, 0);
-    const mTex = G("maskTex", () => alphaTex(mw, mh, mcy, ctx => {
-      ctx.beginPath(); maskPts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = "destination-out"; ctx.beginPath(); holePts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
-    }));
-    const maskMat = mats.black.clone(); maskMat.alphaMap = mTex; maskMat.alphaTest = 0.5;
-    pivot.add(named("mask", new T.Mesh(G("mask", () => drape(mPlane, lip)), maskMat)));
-    pivot.add(named("mask", new T.Mesh(G("maskRim", () => drapedTube(maskPts, lip - X(M.edge) * .7, X(M.edge))), mats.black)));      // rounded outer edge
-    pivot.add(named("mask", new T.Mesh(G("holeRim", () => drapedTube(holePts, lip - X(.25), X(.45))), mats.black)));                 // rounded lip of the opening
-    // the screen: flat, SP.screen.recess mm below the mask's surface, inside black walls
-    const zs = zAt(HOLE.cx, HOLE.cy) + lip - X(SP.screen.recess);
-    const wallMat = new T.MeshStandardMaterial({color: lin("#141417"), roughness: 0.7, side: T.DoubleSide});
-    pivot.add(named("mask", new T.Mesh(G("walls", () => recessWalls(holePts, lip, zs)), wallMat)));
+    // the peanut opening: the body is cut away inside it and a black funnel slopes SP.screen.recess mm down to the screen
+    const M = SP.mask, maskPts = toU(RS.maskOutline(40)), holePts = toU(RS.openingOutline(12));
+    if (!cutTex) {
+      const mx = X(SP.screen.w / 2 + M.side + 1), my0 = Y(SP.screen.y - SP.screen.h / 2 - M.bottom - 1), my1 = Y(SP.screen.y + SP.screen.h / 2 + M.top + 1);
+      cutRect = new T.Vector4(-mx, my0, 2 * mx, my1 - my0);
+      cutTex = alphaTex(2 * mx, my1 - my0, (my0 + my1) / 2, ctx => { ctx.beginPath(); maskPts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); });
+    }
+    const zs = zAt(HOLE.cx, HOLE.cy) - X(SP.screen.recess);
+    const funnelMat = new T.MeshStandardMaterial({color: lin("#1c1c20"), roughness: 0.5, metalness: 0.05, side: T.DoubleSide});
+    const N = 160, outerA = byAngle(maskPts, HOLE.cx, HOLE.cy, N), innerA = byAngle(holePts, HOLE.cx, HOLE.cy, N);
+    pivot.add(named("mask", new T.Mesh(G("funnel", () => funnel(outerA, innerA, zs)), funnelMat)));
+    pivot.add(named("mask", new T.Mesh(G("maskRim", () => drapedTube(maskPts, -X(M.edge) * .35, X(M.edge))), mats.black)));     // rounded mouth
     const SW = 512, SH = Math.round(512 * SP.screen.h / SP.screen.w);
     const sc = document.createElement("canvas"); sc.width = SW; sc.height = SH; const sctx = sc.getContext("2d");
     const stex = new T.CanvasTexture(sc); stex.encoding = T.sRGBEncoding; stex.anisotropy = 4;
-    const screen = new T.Mesh(G("screen", () => { const g = new T.PlaneGeometry(X(SP.screen.w), X(SP.screen.h)); g.translate(HOLE.cx, HOLE.cy, zs); return g; }),
+    const screen = new T.Mesh(G("screen", () => {
+        const sh = new T.Shape(); holePts.forEach(([x, y], k) => k ? sh.lineTo(x, y) : sh.moveTo(x, y));
+        const g = new T.ShapeGeometry(sh), p = g.attributes.position, uv = g.attributes.uv;
+        const x0 = -X(SP.screen.w / 2), y0 = HOLE.cy - X(SP.screen.h / 2);
+        for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / X(SP.screen.w), (p.getY(i) - y0) / X(SP.screen.h));
+        g.translate(0, 0, zs); return g; }),
       new T.MeshBasicMaterial({map: stex, toneMapped: false})); pivot.add(named("mask", screen));
     const glass = new T.Mesh(screen.geometry, new T.MeshPhysicalMaterial({color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.05, clearcoat: 1}));
-    glass.position.z = 0.004; pivot.add(named("mask", glass));
+    glass.position.z = 0.003; pivot.add(named("mask", glass));
     // cheeks
     [-1, 1].forEach(s => {
       const g = new T.CircleGeometry(X(SP.cheek.rx), 40); g.scale(1, SP.cheek.ry / SP.cheek.rx, 1); g.translate(s * X(SP.cheek.x), Y(SP.cheek.y), 0);
