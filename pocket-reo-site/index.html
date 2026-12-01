@@ -685,7 +685,7 @@ footer .brand { color: var(--on-night); margin-bottom: 14px; display: inline-fle
 .opt b { font-size: 19px; } .opt span { font-size: 13.5px; color: var(--ink-2); } .opt em { font-style: normal; font-weight: 900; font-size: 20px; margin-top: 6px; }
 .opt[aria-checked="true"] { box-shadow: inset 0 0 0 2.5px var(--acc); transform: translateY(-2px); }
 .opt .tag { position: absolute; top: -10px; right: 12px; font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--acc); color: #fff; }
-.order-soon { margin-top: 14px; padding: 16px 18px; border-radius: 18px; background: color-mix(in srgb, var(--acc) 12%, var(--card)); display: grid; gap: 4px; }
+.order-soon-unused { margin-top: 14px; padding: 16px 18px; border-radius: 18px; background: color-mix(in srgb, var(--acc) 12%, var(--card)); display: grid; gap: 4px; }
 .order-soon span { color: var(--ink-2); font-size: 15px; }
 @media (max-width: 420px) { .choice { grid-template-columns: 1fr; } }
 
@@ -747,6 +747,21 @@ s { opacity: .62; font-weight: 700; text-decoration-thickness: 2px; }
 .summary .split-pay { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 10%, transparent); font-size: 14.5px; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .summary .split-pay b { color: var(--ink); }
 @media (max-width: 420px) { .pay { grid-template-columns: 1fr; } }
+
+/* ================================================= v6: waitlist */
+.wl-why { margin: 10px 0 0; text-align: center; }
+.wl { display: grid; gap: 6px; margin-top: 16px; padding: 20px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 2px var(--acc); }
+.wl-title { font-size: 19px; }
+.wl-pick { font-size: 14px; color: var(--ink-2); margin-bottom: 6px; }
+.wl label { font-weight: 800; font-size: 14px; margin-top: 6px; }
+.wl input { width: 100%; height: 50px; border-radius: 14px; border: 0; padding: 0 14px; font: inherit; font-size: 16px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+.wl input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--acc); }
+.wl .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.wl .btn { margin-top: 10px; }
+.wl-msg { min-height: 1.4em; margin: 4px 0 0; font-weight: 700; color: var(--acc); font-size: 14.5px; }
+.wl-done { margin-top: 16px; padding: 20px; border-radius: 20px; background: color-mix(in srgb, var(--acc) 14%, var(--card)); display: grid; gap: 4px; }
+.wl-done b { font-size: 20px; }
+.wl-done span { color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -927,6 +942,7 @@ s { opacity: .62; font-weight: 700; text-decoration-thickness: 2px; }
       <details><summary>How do I charge it?</summary><div class="body"><p>With any phone charger (USB-C). About 2.5 hours for a full charge.</p></div></details>
       <details><summary>Can I buy just one?</summary><div class="body"><p>Yes. One Reo is ₹1,999 (early bird). You need two only for messages and games; you can add a second one any time, or pair with a friend's.</p></div></details>
       <details><summary>What's in the box?</summary><div class="body"><p>Your Pocket Reo and a USB-A to USB-C charging cable. The lanyard and clip in the photos are for display and may not be included.</p></div></details>
+      <details><summary>When can I order?</summary><div class="body"><p>Very soon. Join the waitlist on the <a href="#buy" data-link>Get a pair</a> page with your name and email, and we'll email you first, at the early bird price.</p></div></details>
       <details><summary>Is cash on delivery available?</summary><div class="body"><p>Yes. Pay ₹299 online to confirm the order and the rest when it arrives, plus a ₹99 cash on delivery charge. Paying online is free of extra charges.</p></div></details>
       <details><summary>Can I send it as a gift?</summary><div class="body"><p>Yes. Add a free gift note, and gift wrap for ₹99. We never put the price in a gift parcel.</p></div></details>
       <details><summary>Who is it for?</summary><div class="body"><p>Anyone 14 and up: couples, best friends, brothers and sisters, roommates. It makes a sweet gift for two.</p></div></details>
@@ -1096,6 +1112,7 @@ s { opacity: .62; font-weight: 700; text-decoration-thickness: 2px; }
       <details><summary>How long does delivery take?</summary><div class="body"><p>We aim to dispatch within 2 business days, and most orders arrive within 3 to 7 business days. Shipping is free across India. See the <a href="#policies" data-link>shipping policy</a>.</p></div></details>
       <details><summary>What's in the box?</summary><div class="body"><p>Your Pocket Reo and a USB-A to USB-C charging cable. The lanyard and clip in the photos are for display and may not be included.</p></div></details>
       <details><summary>Can I buy just one?</summary><div class="body"><p>Yes: ₹1,999 at the early bird price (regular ₹2,999). Messages and games need a second Reo, which you can add any time. A pair is ₹3,998 (regular ₹5,998).</p></div></details>
+      <details><summary>When can I order?</summary><div class="body"><p>Very soon. Join the waitlist on the <a href="#buy" data-link>Get a pair</a> page and we'll email you first, at the early bird price.</p></div></details>
       <details><summary>Is cash on delivery available?</summary><div class="body"><p>Yes. Pay ₹299 online to confirm, and the rest when it arrives, plus a ₹99 cash on delivery charge. If the parcel is refused, the ₹299 covers the shipping both ways and isn't refunded. Paying online has no extra charges.</p></div></details>
       <details><summary>Can I send it as a gift?</summary><div class="body"><p>Yes. Add a free gift note (printed on a card), and gift wrap for ₹99 per order. We never put the price in a gift parcel.</p></div></details>
       <details><summary>How do I send my Reo for a warranty repair?</summary><div class="body"><p>Email us your order ID and a photo or video. If it needs to come back, we reply with the address. You send it at your cost; we repair or replace it and send it back free.</p></div></details>
@@ -1269,6 +1286,7 @@ s { opacity: .62; font-weight: 700; text-decoration-thickness: 2px; }
         <li><b>Governing law.</b> These terms are governed by the laws of India. Disputes are subject to the courts of the city where the seller is based, shown on the Help page.</li></ul></div></details>
       <details><summary>Privacy</summary><div class="body">
         <ul><li><b>This website</b> uses no tracking, analytics or advertising cookies.</li>
+        <li><b>Waitlist.</b> If you join the waitlist, we keep your name and email in a private sheet, only to tell you when ordering opens. Ask us and we delete them.</li>
         <li><b>Orders.</b> We collect your name, delivery address, phone number and email to deliver your order and support you. We share them only with the courier and our payment partner, and never sell them.</li>
         <li><b>The Reo One app</b> needs no account. Your names, chat history, settings and the "last seen" location of your Reo are stored only on your phone. Location is used only for Find my Reo, and in the background only if you turn on Keep watch.</li>
         <li>The app connects to the internet only to check for software updates.</li>
@@ -1307,8 +1325,21 @@ s { opacity: .62; font-weight: 700; text-decoration-thickness: 2px; }
       </div>
       <div class="summary"><div><span id="sumLine">2 × Pocket Reo</span><b class="num" id="subtotal">₹5,998</b></div><div class="saving"><span>Early bird saving</span><b class="num" id="saving">−₹2,000</b></div><div class="extra" id="wrapRow" hidden><span>Gift wrap</span><b class="num">₹99</b></div><div class="extra" id="codRow" hidden><span>Cash on delivery charge</span><b class="num">₹99</b></div><div><span>Shipping across India</span><b>Free</b></div><div class="total"><span>Total</span><b class="num" id="total">₹3,998</b></div><div class="split-pay" id="splitRow" hidden><span>Pay now <b class="num">₹299</b></span><span>On delivery <b class="num" id="payLater">₹3,798</b></span></div></div>
       <p class="inbox"><b>In the box:</b> <span id="boxLine">2 Pocket Reos and 2 USB-A to USB-C charging cables.</span> The lanyard and clip in the photos are for display and may not be included.</p>
-      <a class="btn btn-main big magnetic wide" id="orderBtn" href="#help" data-link><span>Order now</span></a>
-      <div class="order-soon" id="orderSoon" hidden><b>Online ordering opens very soon.</b><span id="orderPick"></span><span>Keep this page handy, or <a class="link" href="#help" data-link>talk to us</a>.</span></div>
+      <a class="btn btn-main big magnetic wide" id="orderBtn" href="#buy" data-link><span>Join the waitlist</span></a>
+      <p class="fine wl-why">Ordering opens soon. Join the waitlist and we'll email you first, so you get the early bird price.</p>
+      <form class="wl" id="wlForm" hidden novalidate>
+        <b class="wl-title">Be the first to know.</b>
+        <span class="wl-pick" id="orderPick"></span>
+        <label for="wlName">Your name</label>
+        <input id="wlName" name="name" autocomplete="name" maxlength="80" required>
+        <label for="wlEmail">Email address</label>
+        <input id="wlEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required>
+        <input class="hp" id="wlWebsite" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-main wide" id="wlSubmit" type="submit"><span>Join now</span></button>
+        <p class="wl-msg" id="wlMsg" aria-live="polite"></p>
+        <p class="fine">We'll only email you about Pocket Reo, and delete your details whenever you ask.</p>
+      </form>
+      <div class="wl-done" id="wlDone" hidden><b>You're on the list!</b><span>We'll email <span id="wlDoneEmail"></span> as soon as ordering opens.</span></div>
       <ul class="badges"><li><b>Free</b> shipping, all India</li><li><b>1 year</b> warranty</li><li><b>Cash on</b> delivery available</li><li><b>No</b> internet needed</li></ul>
       <p class="fine">All sales are final once paid; faults are covered by the warranty. Cash on delivery: if a parcel is refused, the ₹299 paid to confirm covers the shipping both ways and isn't refunded. See the <a href="#policies" data-link>policies</a>.</p>
     </div>
@@ -1737,6 +1768,7 @@ if (reduce) document.documentElement.classList.add("reduce");
 
 /* ---------------------------------------------------------------- seller details (fill these in) */
 const SELLER = Object.assign({
+  waitlistUrl: "",   // the Google Apps Script web app URL (tools/waitlist-apps-script.gs) that saves signups to your sheet
   name: "",          // your name (Pocket Reo is sold by an independent creator)
   city: "",          // city and state, e.g. "Bengaluru, Karnataka" (the repair address is sent by email, not shown)
   email: "", phone: "",
@@ -2460,7 +2492,7 @@ const COD_ADVANCE = 299, COD_FEE = 99, WRAP = 99;  // cash on delivery: paid now
 let count = 2, pendingCount = 0, buyUpd = null, payMode = "online";
 const inr = n => "₹" + n.toLocaleString("en-IN");
 function initBuy() {
-  const opts = $$(".opt"), soon = $("#orderSoon");
+  const opts = $$(".opt"), soon = $("#wlForm");
   const totalNow = () => count * PRICE + ($("#giftWrap").checked ? WRAP : 0) + (payMode === "cod" ? COD_FEE : 0);
   const pick = () => {
     const what = count === 2 ? `${COL[colour].name} for you and ${COL[colourB].name} for them` : COL[colour].name;
@@ -2492,12 +2524,49 @@ function initBuy() {
   colourListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
   colourBListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
   const ob = $("#orderBtn");
-  if (SELLER.orderUrl) { ob.href = SELLER.orderUrl; ob.removeAttribute("data-link"); }
-  else ob.addEventListener("click", e => {
-    e.preventDefault(); $("#orderPick").textContent = pick(); soon.hidden = false;
-    gsap.fromTo(soon, {opacity: 0, y: 10}, {opacity: 1, y: 0, duration: .4});
-  });
+  if (SELLER.orderUrl) { ob.href = SELLER.orderUrl; ob.removeAttribute("data-link"); $("#orderBtn span").textContent = "Order now"; $(".wl-why").hidden = true; }
+  else initWaitlist(ob, pick);
   upd();
+}
+
+/* waitlist: count the click, then a small name + email form saved to the Google Sheet */
+const WL_KEY = "pocketreo-waitlist";
+const wlStored = () => { try { return localStorage.getItem(WL_KEY) || ""; } catch (e) { return ""; } };
+function wlPost(body) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  return fetch(SELLER.waitlistUrl, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body), signal: ctl.signal})
+    .then(r => r.json()).finally(() => clearTimeout(timer));
+}
+function initWaitlist(ob, pick) {
+  const form = $("#wlForm"), done = $("#wlDone"), msg = $("#wlMsg"), btn = $("#wlSubmit");
+  let counted = false;
+  const showDone = email => { form.hidden = true; $("#wlDoneEmail").textContent = email; done.hidden = false; };
+  ob.addEventListener("click", e => {
+    e.preventDefault();
+    if (!counted && SELLER.waitlistUrl) { counted = true; wlPost({action: "click"}).catch(() => {}); }   // one click per visit is counted
+    const known = wlStored();
+    if (known) { showDone(known); return; }
+    $("#orderPick").textContent = pick(); form.hidden = false;
+    gsap.fromTo(form, {opacity: 0, y: 10}, {opacity: 1, y: 0, duration: .4});
+    setTimeout(() => $("#wlName").focus({preventScroll: true}), 300);
+  });
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#wlName").value.trim(), email = $("#wlEmail").value.trim();
+    msg.classList.remove("ok");
+    if (!name) { msg.textContent = "Please add your name."; $("#wlName").focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = "Please check your email address."; $("#wlEmail").focus(); return; }
+    if (!SELLER.waitlistUrl) { msg.textContent = "The waitlist isn't connected yet. Please try again soon."; return; }
+    btn.disabled = true; msg.textContent = "Adding you…";
+    try {
+      const r = await wlPost({action: "join", name, email, website: $("#wlWebsite").value});
+      if (!r || !r.ok) throw new Error(r && r.error || "failed");
+      try { localStorage.setItem(WL_KEY, email); } catch (err) { /* private mode: fine */ }
+      showDone(email); burstAt(innerWidth / 2, innerHeight / 2, "heart", 16);
+    } catch (err) {
+      msg.textContent = "Couldn't add you just now. Please check your connection and try again.";
+    } finally { btn.disabled = false; }
+  });
 }
 
 /* ---------------------------------------------------------------- videos */

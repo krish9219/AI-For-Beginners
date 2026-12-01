@@ -19,6 +19,21 @@ Help and Get a pair (the manual and policies are linked from Help and the footer
 | `tools/build.py` | Builds `index.html` and `preview.html`. Needs Python 3 with Pillow. |
 | `tools/studio.html`, `tools/render_clips.js` | Renders the clips from the 3D model. |
 
+## Waitlist (Google Sheet)
+
+"Join the waitlist" on the Get a pair page counts the click (once per visit) and shows a small form, name and email,
+that adds a row to your Google Sheet. Set it up once:
+
+1. In your Google Sheet, the first tab has two columns: **Name** | **Email**.
+2. Extensions → Apps Script → paste all of `tools/waitlist-apps-script.gs` → Save.
+3. Deploy → New deployment → Web app. Execute as **Me**, Who has access **Anyone** → Deploy → allow the permissions.
+4. Copy the Web app URL into `tools/build.py`: `"seller": {"waitlistUrl": "https://script.google.com/macros/s/.../exec"}`
+   and run `python3 tools/build.py`.
+
+Clicks are counted in a second tab, **Stats** (cell B1), created automatically. The same email is saved only once,
+and the sheet stays private. Note: the claude.ai preview link blocks requests to other websites, so test the waitlist
+on the real hosted site (or by opening `index.html` from your computer).
+
 ## Before you publish
 
 Open `tools/build.py`, find `"seller": {}` and fill it in (or edit `SELLER` at the top of `src/site.js`):

@@ -17,6 +17,7 @@ if (reduce) document.documentElement.classList.add("reduce");
 
 /* ---------------------------------------------------------------- seller details (fill these in) */
 const SELLER = Object.assign({
+  waitlistUrl: "",   // the Google Apps Script web app URL (tools/waitlist-apps-script.gs) that saves signups to your sheet
   name: "",          // your name (Pocket Reo is sold by an independent creator)
   city: "",          // city and state, e.g. "Bengaluru, Karnataka" (the repair address is sent by email, not shown)
   email: "", phone: "",
@@ -740,7 +741,7 @@ const COD_ADVANCE = 299, COD_FEE = 99, WRAP = 99;  // cash on delivery: paid now
 let count = 2, pendingCount = 0, buyUpd = null, payMode = "online";
 const inr = n => "₹" + n.toLocaleString("en-IN");
 function initBuy() {
-  const opts = $$(".opt"), soon = $("#orderSoon");
+  const opts = $$(".opt"), soon = $("#wlForm");
   const totalNow = () => count * PRICE + ($("#giftWrap").checked ? WRAP : 0) + (payMode === "cod" ? COD_FEE : 0);
   const pick = () => {
     const what = count === 2 ? `${COL[colour].name} for you and ${COL[colourB].name} for them` : COL[colour].name;
@@ -772,12 +773,49 @@ function initBuy() {
   colourListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
   colourBListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
   const ob = $("#orderBtn");
-  if (SELLER.orderUrl) { ob.href = SELLER.orderUrl; ob.removeAttribute("data-link"); }
-  else ob.addEventListener("click", e => {
-    e.preventDefault(); $("#orderPick").textContent = pick(); soon.hidden = false;
-    gsap.fromTo(soon, {opacity: 0, y: 10}, {opacity: 1, y: 0, duration: .4});
-  });
+  if (SELLER.orderUrl) { ob.href = SELLER.orderUrl; ob.removeAttribute("data-link"); $("#orderBtn span").textContent = "Order now"; $(".wl-why").hidden = true; }
+  else initWaitlist(ob, pick);
   upd();
+}
+
+/* waitlist: count the click, then a small name + email form saved to the Google Sheet */
+const WL_KEY = "pocketreo-waitlist";
+const wlStored = () => { try { return localStorage.getItem(WL_KEY) || ""; } catch (e) { return ""; } };
+function wlPost(body) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  return fetch(SELLER.waitlistUrl, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body), signal: ctl.signal})
+    .then(r => r.json()).finally(() => clearTimeout(timer));
+}
+function initWaitlist(ob, pick) {
+  const form = $("#wlForm"), done = $("#wlDone"), msg = $("#wlMsg"), btn = $("#wlSubmit");
+  let counted = false;
+  const showDone = email => { form.hidden = true; $("#wlDoneEmail").textContent = email; done.hidden = false; };
+  ob.addEventListener("click", e => {
+    e.preventDefault();
+    if (!counted && SELLER.waitlistUrl) { counted = true; wlPost({action: "click"}).catch(() => {}); }   // one click per visit is counted
+    const known = wlStored();
+    if (known) { showDone(known); return; }
+    $("#orderPick").textContent = pick(); form.hidden = false;
+    gsap.fromTo(form, {opacity: 0, y: 10}, {opacity: 1, y: 0, duration: .4});
+    setTimeout(() => $("#wlName").focus({preventScroll: true}), 300);
+  });
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#wlName").value.trim(), email = $("#wlEmail").value.trim();
+    msg.classList.remove("ok");
+    if (!name) { msg.textContent = "Please add your name."; $("#wlName").focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = "Please check your email address."; $("#wlEmail").focus(); return; }
+    if (!SELLER.waitlistUrl) { msg.textContent = "The waitlist isn't connected yet. Please try again soon."; return; }
+    btn.disabled = true; msg.textContent = "Adding you…";
+    try {
+      const r = await wlPost({action: "join", name, email, website: $("#wlWebsite").value});
+      if (!r || !r.ok) throw new Error(r && r.error || "failed");
+      try { localStorage.setItem(WL_KEY, email); } catch (err) { /* private mode: fine */ }
+      showDone(email); burstAt(innerWidth / 2, innerHeight / 2, "heart", 16);
+    } catch (err) {
+      msg.textContent = "Couldn't add you just now. Please check your connection and try again.";
+    } finally { btn.disabled = false; }
+  });
 }
 
 /* ---------------------------------------------------------------- videos */
