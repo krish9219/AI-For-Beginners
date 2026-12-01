@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Reo studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Silkscreen&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#111}canvas{display:block}#gl{position:absolute;left:-9999px}</style></head>
+<body>
+<!-- Renders the website's video clips frame by frame from the same 3D Reo (tools/render_clips.js drives it).
+     Open /tools/studio.html?clip=pair&t=2.5 in a browser to preview a single frame. -->
+<canvas id="out" width="720" height="720"></canvas>
+<canvas id="gl" width="720" height="720"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../src/reo3d.js"></script>
+<script>
+const T = THREE, W = 720, H = 720, FPS = 30;
+const out = document.getElementById("out"), o = out.getContext("2d");
+const renderer = new T.WebGLRenderer({canvas: document.getElementById("gl"), antialias: true, alpha: true, preserveDrawingBuffer: true});
+renderer.outputEncoding = T.sRGBEncoding; renderer.setClearColor(0, 0); renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+const C = Reo3D.COLOURS;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, seg = (p, a, b) => clamp((p - a) / (b - a));
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, back = k => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/* ---------- point sprites (same idea as the site) ---------- */
+function sprite(kind) {
+  const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#fff";
+  if (kind === "dot") { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.35, "rgba(255,255,255,.6)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+  else if (kind === "heart") { x.beginPath(); x.moveTo(32, 24); x.bezierCurveTo(32, 8, 7, 8, 7, 24); x.bezierCurveTo(7, 40, 32, 48, 32, 58); x.bezierCurveTo(32, 48, 57, 40, 57, 24); x.bezierCurveTo(57, 8, 32, 8, 32, 24); x.fill(); }
+  else { x.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = k % 2 ? 7 : 30; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.fill(); }
+  return new T.CanvasTexture(c);
+}
+function emitter(scene, n, kind, add) {
+  const g = new T.BufferGeometry();
+  ["position", "aColor"].forEach(a => g.setAttribute(a, new T.BufferAttribute(new Float32Array(n * 3), 3)));
+  ["aSize", "aAlpha"].forEach(a => g.setAttribute(a, new T.BufferAttribute(new Float32Array(n), 1)));
+  const m = new T.ShaderMaterial({uniforms: {map: {value: sprite(kind)}, scale: {value: H / (2 * Math.tan(15 * Math.PI / 180))}},
+    vertexShader: "attribute float aSize; attribute float aAlpha; attribute vec3 aColor; varying float vA; varying vec3 vC; uniform float scale; void main(){ vA=aAlpha; vC=aColor; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=aSize*scale/-mv.z; gl_Position=projectionMatrix*mv; }",
+    fragmentShader: "uniform sampler2D map; varying float vA; varying vec3 vC; void main(){ vec4 t=texture2D(map, vec2(gl_PointCoord.x, 1.-gl_PointCoord.y)); gl_FragColor=vec4(vC*t.rgb, t.a*vA); if(gl_FragColor.a<.01) discard; }",
+    transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending});
+  const pts = new T.Points(g, m); pts.frustumCulled = false; scene.add(pts);
+  const P = Array.from({length: n}, () => ({life: 0})); let nx = 0;
+  return {
+    emit(e) { const p = P[nx]; nx = (nx + 1) % n; Object.assign(p, {x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, life: 1, decay: .02, size: .2, c: "#fff", grow: 0}, e); const c = new T.Color(p.c); p.r = c.r; p.gg = c.g; p.b = c.b; },
+    step() { P.forEach((p, i) => { if (p.life > 0) { p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vy += p.g; p.life -= p.decay; }
+      const a = Math.max(0, p.life); g.attributes.position.setXYZ(i, p.x || 0, p.y || 0, p.z || 0); g.attributes.aSize.setX(i, (p.size || 0) * (1 + (p.grow || 0) * (1 - a)));
+      g.attributes.aAlpha.setX(i, Math.min(1, a * 1.6)); g.attributes.aColor.setXYZ(i, p.r || 1, p.gg || 1, p.b || 1); });
+      for (const k in g.attributes) g.attributes[k].needsUpdate = true; },
+  };
+}
+
+/* ---------- 2D overlays ---------- */
+function bg(col, glow = .5) {
+  const g = o.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#231519"); g.addColorStop(1, "#140c0f"); o.fillStyle = g; o.fillRect(0, 0, W, H);
+  const r = o.createRadialGradient(W / 2, H * .46, 10, W / 2, H * .46, W * .55); const c = new T.Color(col);
+  r.addColorStop(0, `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},${glow})`); r.addColorStop(1, "rgba(0,0,0,0)"); o.fillStyle = r; o.fillRect(0, 0, W, H);
+}
+function caption(big, small, a = 1) {
+  if (a <= 0) return;
+  o.save(); o.globalAlpha = a; o.textAlign = "center"; o.fillStyle = "#fbeff0";
+  o.font = "900 46px Nunito"; o.fillText(big, W / 2, H - 92 + (1 - a) * 14);
+  if (small) { o.font = "700 23px Nunito"; o.fillStyle = "rgba(251,239,240,.72)"; o.fillText(small, W / 2, H - 56 + (1 - a) * 14); }
+  o.restore();
+}
+function badge(text, x, y, a, col) {
+  if (a <= 0) return; o.save(); o.globalAlpha = a; o.font = "15px Silkscreen"; const w = o.measureText(text).width + 30;
+  o.fillStyle = col || "rgba(255,255,255,.12)"; o.beginPath(); o.roundRect(x - w / 2, y - 17, w, 34, 17); o.fill(); o.fillStyle = "#fff"; o.textAlign = "center"; o.fillText(text, x, y + 5); o.restore();
+}
+function touch(x, y, press, a) {        // a touch indicator, like a screen recording's tap dot
+  if (a <= 0) return; o.save(); o.globalAlpha = a;
+  o.fillStyle = `rgba(255,255,255,${.28 + press * .3})`; o.beginPath(); o.arc(x, y, 34 - press * 8, 0, 7); o.fill();
+  o.strokeStyle = "rgba(255,255,255,.9)"; o.lineWidth = 3; o.beginPath(); o.arc(x, y, 34 - press * 8, 0, 7); o.stroke(); o.restore();
+}
+function ripple(x, y, k, col = "#fff") { if (k <= 0 || k >= 1) return; o.save(); o.globalAlpha = 1 - k; o.strokeStyle = col; o.lineWidth = 4; o.beginPath(); o.arc(x, y, 20 + k * 90, 0, 7); o.stroke(); o.restore(); }
+function phone(x, y, s, t, ring) {
+  o.save(); o.translate(x, y); o.scale(s, s);
+  o.fillStyle = "#0d0b0c"; o.beginPath(); o.roundRect(-110, -220, 220, 440, 34); o.fill();
+  o.fillStyle = "#fff4ee"; o.beginPath(); o.roundRect(-100, -210, 200, 420, 26); o.fill();
+  o.fillStyle = "#2a1c21"; o.font = "900 19px Nunito"; o.textAlign = "center"; o.fillText("Find my Reo", 0, -170);
+  const R = 70, near = .5 + .35 * Math.min(1, t / 3);
+  o.strokeStyle = "rgba(0,0,0,.1)"; o.lineWidth = 1.5; for (let k = 1; k <= 3; k++) { o.beginPath(); o.arc(0, -50, R * k / 3, 0, 7); o.stroke(); }
+  o.fillStyle = "rgba(213,86,108,.22)"; o.beginPath(); o.arc(0, -50, R * near, 0, 7); o.fill(); o.strokeStyle = "#D5566C"; o.lineWidth = 3; o.beginPath(); o.arc(0, -50, R * near, 0, 7); o.stroke();
+  o.fillStyle = "#2a1c21"; o.font = "800 15px Nunito"; o.fillText(near > .75 ? "Very close" : "Nearby", 0, 46);
+  o.fillStyle = ring ? "#b8405a" : "#D5566C"; o.beginPath(); o.roundRect(-78, 84, 156, 46, 23); o.fill(); o.fillStyle = "#fff"; o.font = "900 17px Nunito"; o.fillText(ring ? "Ringing…" : "Ring", 0, 113);
+  o.fillStyle = "#6b5860"; o.font = "700 12px Nunito"; o.fillText("Last seen: 2 min ago", 0, 160);
+  o.restore();
+}
+
+/* ---------- scenes ---------- */
+function stage(fov = 30) {
+  const scene = new T.Scene(); Reo3D.lights(scene);
+  const cam = new T.PerspectiveCamera(fov, 1, .1, 100); cam.position.set(0, .5, 7.2); cam.lookAt(0, 0, 0);
+  return {scene, cam};
+}
+function withShadow(scene, s = 1) { const sh = Reo3D.shadow(3 * s, .5); sh.position.y = -1.02 * s; scene.add(sh); return sh; }
+function project(v, cam) { const p = v.clone().project(cam); return [(p.x * .5 + .5) * W, (-p.y * .5 + .5) * H]; }
+
+const CLIPS = {
+  hello: {dur: 6, make() {
+    const {scene, cam} = stage(), r = Reo3D.create(C[2]); scene.add(r.group); withShadow(scene);
+    const sp = emitter(scene, 120, "star", true); let said = 0;
+    return t => {
+      bg(C[2].body, .45 * seg(t, .6, 1.4) + .1);
+      const on = t > .8, jump = t > 1.1 && t < 1.9 ? Math.sin(seg(t, 1.1, 1.9) * Math.PI) : 0;
+      if (!on) { r.showText([""]); } else if (t < 3) { if (said !== 1) { r.showText(["HELLO!"]); said = 1; } } else if (said !== 2) { r.setFace(0); said = 2; }
+      if (t > 1.15 && t < 1.6) for (let k = 0; k < 4; k++) sp.emit({x: (rnd() - .5) * 2.4, y: (rnd() - .3) * 2, z: .6, vx: (rnd() - .5) * .02, vy: .01 + rnd() * .02, decay: .02, size: .18 + rnd() * .2, c: rnd() < .5 ? "#fff" : C[2].accent, grow: .8});
+      r.group.position.y = jump * .45 + Math.sin(t * 2) * .04; r.group.scale.set(1 + jump * .04, 1 - jump * .04 + (t > 1.85 && t < 2.1 ? -.05 : 0), 1);
+      r.group.rotation.y = -.55 + t * .14; cam.position.set(Math.sin(t * .3) * .5, .5, lerp(8.2, 7.0, ease(seg(t, 0, 2))));  cam.lookAt(0, .05, 0);
+      sp.step(); r.update(t * 1000);
+      renderer.render(scene, cam); o.drawImage(renderer.domElement, 0, 0);
+      badge(on ? "ON" : "OFF", 120, 90, 1 - seg(t, 2, 2.5), on ? C[2].accent : null);
+      caption("Switch it on.", "Reo wakes up and says hello", seg(t, 2.6, 3.2));
+    };
+  }},
+  pat: {dur: 6, make() {
+    const {scene, cam} = stage(), r = Reo3D.create(C[1]); scene.add(r.group); withShadow(scene);
+    const hearts = emitter(scene, 80, "heart"); r.setFace(0); let loveAt = -1;
+    return t => {
+      bg(C[1].body, .4);
+      const taps = [1.2, 2.2]; let press = 0, sq = 0;
+      taps.forEach(tp => { const k = (t - tp) / .35; if (k > -1 && k < 1) press = Math.max(press, 1 - Math.abs(k)); const s = (t - tp) / .6; if (s > 0 && s < 1) sq = Math.max(sq, Math.sin(s * Math.PI * 2) * (1 - s)); });
+      if (t > 1.2 && loveAt < 0) { r.setFace(3); loveAt = t; }
+      if (t > 4.6 && loveAt > 0) { r.setFace(14); loveAt = 0; }
+      if (taps.some(tp => t > tp && t < tp + .25)) for (let k = 0; k < 3; k++) hearts.emit({x: (rnd() - .5) * 1.2, y: .7, z: .8, vx: (rnd() - .5) * .03, vy: .025 + rnd() * .02, decay: .012, size: .22 + rnd() * .16, c: rnd() < .5 ? "#ff7f97" : "#ffffff"});
+      r.group.scale.set(1 + sq * .07, 1 - sq * .09, 1); r.group.rotation.y = -.25 + Math.sin(t * .8) * .15; r.group.position.y = Math.sin(t * 2) * .03;
+      cam.position.set(0, .4, 6.6); cam.lookAt(0, .05, 0);
+      hearts.step(); r.update(t * 1000);
+      renderer.render(scene, cam); o.drawImage(renderer.domElement, 0, 0);
+      const [sx, sy] = project(new T.Vector3(0, .2, .9), cam);
+      touch(sx + 30, sy - 4, press, seg(t, .7, 1.0) * (1 - seg(t, 2.8, 3.2)));
+      taps.forEach(tp => ripple(sx + 30, sy - 4, (t - tp) / .6));
+      caption("Pat it.", "Tap the screen and it falls in love", seg(t, 3.6, 4.2));
+    };
+  }},
+  pair: {dur: 6.5, make() {
+    const {scene, cam} = stage(), a = Reo3D.create(C[2], {strap: false}), b = Reo3D.create(C[0], {strap: false}); scene.add(a.group, b.group);
+    const sa = withShadow(scene, .8), sb = withShadow(scene, .8), sp = emitter(scene, 200, "dot", true), hearts = emitter(scene, 40, "heart");
+    a.setFace(2); b.setFace(17); let done = false;
+    return t => {
+      bg(C[2].accent, .25);
+      const gap = lerp(3, 1.0, ease(seg(t, 0, 1.4))), shake = t > 1.4 && t < 2.6 ? Math.sin(t * 40) * .16 * (1 - seg(t, 2.2, 2.6)) : 0;
+      a.group.position.set(-gap, shake * .5, 0); b.group.position.set(gap, -shake * .5, 0);
+      a.group.rotation.set(0, .45, shake); b.group.rotation.set(0, -.45, -shake); a.group.scale.setScalar(.78); b.group.scale.setScalar(.78);
+      sa.position.set(-gap, -.8, 0); sb.position.set(gap, -.8, 0);
+      if (t > 2.6 && !done) { a.showText(["PAIRED", "<3"]); b.showText(["PAIRED", "<3"]); done = true; for (let k = 0; k < 14; k++) hearts.emit({x: (rnd() - .5) * 2, y: .8, z: .6, vx: (rnd() - .5) * .04, vy: .03 + rnd() * .02, decay: .012, size: .22, c: rnd() < .5 ? C[2].accent : "#fff"}); }
+      if (t > 1.6 && t < 3.6) for (let k = 0; k < 3; k++) { const q = rnd(); sp.emit({x: lerp(-gap, gap, q), y: .3 + Math.sin(q * Math.PI) * .45, z: .5, vy: .004, decay: .03, size: .1 + rnd() * .16, c: rnd() < .5 ? "#fff" : C[2].accent}); }
+      cam.position.set(0, .5, 6.8); cam.lookAt(0, -.05, 0);
+      sp.step(); hearts.step(); a.update(t * 1000); b.update(t * 1000 + 300);
+      renderer.render(scene, cam); o.drawImage(renderer.domElement, 0, 0);
+      badge("SHAKE!", W / 2, 110, seg(t, 1.3, 1.5) * (1 - seg(t, 2.5, 2.7)), C[2].accent);
+      caption("Shake two together.", "They pair by their own radio, no phone", seg(t, 3.2, 3.8));
+    };
+  }},
+  message: {dur: 7, make() {
+    const {scene, cam} = stage(), a = Reo3D.create(C[2], {strap: false}), b = Reo3D.create(C[4], {strap: false}); scene.add(a.group, b.group);
+    const sa = withShadow(scene, .8), sb = withShadow(scene, .8), trail = emitter(scene, 300, "dot", true), hearts = emitter(scene, 60, "heart");
+    const core = emitter(scene, 1, "dot", true); let ph = -1;
+    return t => {
+      bg(C[4].body, .25);
+      const gap = 1.22; a.group.position.set(-gap, Math.sin(t * 2) * .04, 0); b.group.position.set(gap, Math.sin(t * 2 + 1) * .04, 0);
+      a.group.rotation.set(0, .4, 0); b.group.rotation.set(0, -.4, t > 2.6 && t < 3.4 ? Math.sin(t * 60) * .07 : 0); a.group.scale.setScalar(.8); b.group.scale.setScalar(.8);
+      sa.position.set(-gap, -.75, 0); sb.position.set(gap, -.75, 0);
+      const p = t < .9 ? 0 : t < 2.6 ? 1 : t < 4.4 ? 2 : 3;
+      if (p !== ph) { ph = p;
+        if (p === 0) { a.setFace(28); b.setFace(18); }
+        if (p === 1) a.showText(["SENDING", "MISS YOU"]);
+        if (p === 2) { b.showText(["NEW MESSAGE", "MISS YOU"]); a.setFace(0); }
+        if (p === 3) { b.setFace(24); }
+      }
+      let k = -1, dir = 1; if (t > .9 && t < 2.6) k = ease(seg(t, .9, 2.6)); if (t > 4.4 && t < 5.6) { k = ease(seg(t, 4.4, 5.6)); dir = -1; }
+      if (t > 5.6 && t < 5.7) { a.setFace(3); for (let q = 0; q < 10; q++) hearts.emit({x: -gap + (rnd() - .5), y: .6, z: .6, vx: (rnd() - .5) * .03, vy: .025 + rnd() * .02, decay: .012, size: .2, c: rnd() < .5 ? C[2].accent : "#fff"}); }
+      if (k >= 0) {
+        const x = dir * lerp(-gap, gap, k), y = .3 + Math.sin(k * Math.PI) * 1.2, z = .6 + Math.sin(k * Math.PI) * .4;
+        core.emit({x, y, z, decay: 1, size: dir > 0 ? .55 : .0, c: "#ffe3ea"});
+        for (let q = 0; q < 4; q++) trail.emit({x: x + (rnd() - .5) * .08, y: y + (rnd() - .5) * .08, z, vx: (rnd() - .5) * .006, vy: (rnd() - .5) * .006, decay: .035, size: .08 + rnd() * .18, c: q ? C[2].accent : "#fff"});
+        if (dir < 0) hearts.emit({x, y, z, decay: .5, size: .32, c: C[4].accent === C[4].body ? "#ff8fa3" : C[4].accent});
+      }
+      cam.position.set(0, .6, 7.4); cam.lookAt(0, .32, 0);
+      core.step(); trail.step(); hearts.step(); a.update(t * 1000); b.update(t * 1000 + 200);
+      renderer.render(scene, cam); o.drawImage(renderer.domElement, 0, 0);
+      const [bx, by] = project(new T.Vector3(gap, .9, 0), cam);
+      if (t > 2.6 && t < 3.6) { ripple(bx, by - 20, (t - 2.6) / .7, "#9fb4ff"); badge("BZZ", bx, by - 60, 1 - seg(t, 3.2, 3.6), "#2449B8"); }
+      caption("Miss you, sent.", "From one keyring to the other, no internet", seg(t, 2.8, 3.4));
+    };
+  }},
+  find: {dur: 6.5, make() {
+    const {scene, cam} = stage(), r = Reo3D.create(C[3]); scene.add(r.group); withShadow(scene);
+    const notes = emitter(scene, 80, "star", true); r.setFace(1); let rung = false;
+    return t => {
+      bg(C[3].accent, .22);
+      const ring = t > 2.2 && t < 5.4;
+      if (ring && !rung) { r.showText(["HERE I AM!"]); rung = true; }
+      if (t > 5.4 && rung) { r.setFace(9); rung = false; }
+      const sh = ring ? Math.sin(t * 70) * .06 : 0;
+      r.group.position.set(1.0, sh * .3, 0); r.group.rotation.set(0, -.5, sh); r.group.scale.setScalar(.9);
+      if (ring && rnd() < .5) notes.emit({x: 1 + (rnd() - .5) * 1.6, y: .8 + rnd() * .3, z: .4, vx: (rnd() - .5) * .02, vy: .02, decay: .02, size: .2 + rnd() * .15, c: rnd() < .5 ? "#fff" : C[3].cheek});
+      cam.position.set(0, .5, 7.2); cam.lookAt(0, 0, 0);
+      notes.step(); r.update(t * 1000);
+      renderer.render(scene, cam);
+      const [rx, ry] = project(new T.Vector3(1.0, .15, .6), cam);
+      if (ring) for (let q = 0; q < 3; q++) { o.save(); o.lineWidth = 6; const k = ((t - 2.2) / .9 + q / 3) % 1; o.globalAlpha = 1 - k; o.strokeStyle = "#8FCBA8"; o.beginPath(); o.arc(rx, ry, 120 + k * 200, 0, 7); o.stroke(); o.restore(); }
+      o.drawImage(renderer.domElement, 0, 0);
+      phone(190 - (1 - ease(seg(t, 0, .8))) * 300, 330, .95, t, ring);
+      caption("Find my Reo.", "Ring it from your phone, even on silent", seg(t, 2.8, 3.4));
+    };
+  }},
+  colours: {dur: 7, make() {
+    const {scene, cam} = stage(), r = Reo3D.create(C[0]); scene.add(r.group); withShadow(scene);
+    const sp = emitter(scene, 160, "star", true); r.setFace(0); let cur = 0, from = C[0];
+    return t => {
+      const i = Math.min(4, Math.floor(t / 1.4)), k = seg(t - i * 1.4, 0, .5);
+      if (i !== cur) { from = C[cur]; cur = i; r.setFace([0, 6, 3, 29, 2][i]); for (let q = 0; q < 26; q++) sp.emit({x: (rnd() - .5) * 2.6, y: (rnd() - .4) * 2.4, z: .7, vx: (rnd() - .5) * .03, vy: (rnd() - .3) * .03, decay: .025, size: .15 + rnd() * .2, c: rnd() < .5 ? "#fff" : C[i].accent, grow: .6}); }
+      if (i > 0 && k < 1) { r.setColour(from); r.tweenColour(C[i], ease(k)); } else r.setColour(C[i]);
+      const bc = new T.Color(i > 0 ? from.body : C[0].body).lerp(new T.Color(C[i].body), i > 0 ? ease(k) : 1);
+      bg("#" + bc.getHexString(), .5);
+      r.group.rotation.y = -.45 + Math.sin(t * 1.1) * .3 + (i > 0 && k < 1 ? Math.PI * 2 * ease(k) : 0); r.group.position.y = Math.sin(t * 2) * .05;
+      cam.position.set(0, .5, 7.4); cam.lookAt(0, 0, 0);
+      sp.step(); r.update(t * 1000);
+      renderer.render(scene, cam); o.drawImage(renderer.domElement, 0, 0);
+      caption(C[i].name, i === 4 ? "Five colours. One Reo for everyone." : "", 1 - Math.max(0, 1 - k * 2) * (i > 0 ? 1 : 0));
+    };
+  }},
+};
+
+let active = null, draw = null;
+window.ready = (async () => {
+  const D = await (await fetch("../src/faces.json")).json();
+  const bin = Uint8Array.from(atob(D.frames), c => c.charCodeAt(0));
+  const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  window.REO_FACES = {faces: D.faces, frames: new Uint8Array(buf)};
+  await document.fonts.load("28px Silkscreen"); await document.fonts.load("900 40px Nunito"); await document.fonts.load("700 20px Nunito");
+  return Object.fromEntries(Object.entries(CLIPS).map(([k, v]) => [k, v.dur]));
+})();
+/* render frame f of a clip; clips are stateful, so frames must be asked for in order from 0 */
+window.frame = (clip, f) => {
+  if (active !== clip) { active = clip; seed = 7; draw = CLIPS[clip].make(); }
+  draw(f / FPS);
+  return out.toDataURL("image/jpeg", .93);
+};
+const q = new URLSearchParams(location.search);
+if (q.get("clip")) window.ready.then(() => { const n = Math.round(+(q.get("t") || 2) * FPS); for (let f = 0; f <= n; f++) frame(q.get("clip"), f); document.title = "done"; });
+</script>
+</body></html>

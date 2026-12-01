@@ -270,14 +270,11 @@
     <string name="setup_colour">What colour is your Reo?</string>
     <string name="match_phone">Match my phone\'s colours</string>
     <string name="match_phone_sub">Use your wallpaper colours instead (Android 12 and newer)</string>
+    <string name="col_ivory">Ivory</string>
+    <string name="col_sage">Sage green</string>
     <string name="col_blush">Blush pink</string>
-    <string name="col_lavender">Lavender</string>
-    <string name="col_sky">Sky blue</string>
-    <string name="col_mint">Mint</string>
-    <string name="col_peach">Peach</string>
-    <string name="col_cherry">Cherry red</string>
-    <string name="col_cloud">Cloud white</string>
-    <string name="col_midnight">Midnight black</string>
+    <string name="col_charcoal">Charcoal grey</string>
+    <string name="col_royal_blue">Royal blue</string>
 
     <!-- language -->
     <string name="language_title">Language</string>

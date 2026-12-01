@@ -24,11 +24,17 @@ Effects: particle hearts, sparkles and confetti; OLED bloom and pixel grid; spri
 cards, rolling numbers, stretching switches, pull to refresh); 34 sound effects (the pet's buzzer notes from `main.cpp`
 plus UI sounds, `tools/make_sfx.py`; tap clicks are off by default); haptics.
 
-## Colours
+## Colours and the drawn Reo
 
-The app takes its colours from the pet's shell: pick Blush, Lavender, Sky, Mint, Peach, Cherry, Cloud or Midnight during
+Pocket Reo comes in the five colourways of the product photos: Ivory, Sage green, Blush pink (default), Charcoal grey and
+Royal blue (`core/PetColor.kt`: body, inside of the ears, cheeks, lanyard, clip and an accent for buttons). Pick one during
 setup or in My Reo, and every screen fades to the matching palette (contrast-checked in light and dark). On Android 12+
 "Use my phone's colours" switches to the wallpaper palette (Material You) instead.
+
+The pet is drawn from one shared shape: `tools/reo_shape.py` holds the website's 3D model numbers
+(`pocket-reo-site/src/reo3d.js`: gumdrop body, bear ears, the peanut-shaped black mask round the screen, cheeks, loop)
+and writes `ui/components/ReoShape.kt` plus the launcher and splash icons. If you change the 3D model, copy the new
+numbers into the top of `reo_shape.py` and run it, so the app, icon and website stay identical.
 
 ## Languages
 

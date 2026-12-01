@@ -48,10 +48,11 @@ class ReoViewModel(app: Application) : AndroidViewModel(app) {
     fun setTapSounds(on: Boolean) { tapSounds.value = on; sfx.tapsOn = on; prefs.edit().putBoolean("tapSounds", on).apply() }
     val appHaptics = MutableStateFlow(prefs.getBoolean("appHaptics", true)).also { sfx.hapticsOn = it.value }
     val darkMode = MutableStateFlow(prefs.getInt("dark", 0))   // 0 system, 1 light, 2 dark
-    val panelTint = MutableStateFlow(com.pocketreo.app.ui.components.PanelTint.entries[prefs.getInt("tint", 0).coerceIn(0, 2)])
+    val panelTint = MutableStateFlow(com.pocketreo.app.ui.components.PanelTint.entries[prefs.getInt("tint", 1).coerceIn(0, 2)])   // default: white pixels, like the product photos
     fun setTint(t: com.pocketreo.app.ui.components.PanelTint) { panelTint.value = t; prefs.edit().putInt("tint", t.ordinal).apply() }
-    val petColor = MutableStateFlow(PetColor.entries[prefs.getInt("petColor", 0).coerceIn(0, PetColor.entries.size - 1)])
-    fun setPetColor(p: PetColor) { petColor.value = p; prefs.edit().putInt("petColor", p.ordinal).apply() }
+    // v1.2: the five real colourways (the earlier eight-colour list used the key "petColor")
+    val petColor = MutableStateFlow(PetColor.entries.getOrNull(prefs.getInt("petColour", -1)) ?: PetColor.DEFAULT)
+    fun setPetColor(p: PetColor) { petColor.value = p; prefs.edit().putInt("petColour", p.ordinal).apply() }
     /** Android 12+: take the app's colours from the phone's wallpaper (Material You) instead of the pet. */
     val matchPhone = MutableStateFlow(prefs.getBoolean("matchPhone", false))
     fun setMatchPhone(on: Boolean) { matchPhone.value = on; prefs.edit().putBoolean("matchPhone", on).apply() }

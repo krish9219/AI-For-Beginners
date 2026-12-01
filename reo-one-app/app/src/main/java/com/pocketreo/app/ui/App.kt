@@ -70,7 +70,8 @@ class MainActivity : AppCompatActivity() {
             val matchPhone by vm.matchPhone.collectAsStateWithLifecycle()
             val (shellSeed, accentSeed) = seeds(petColor, matchPhone)
             ReoTheme(dark, shellSeed, accentSeed) {
-                CompositionLocalProvider(LocalSfx provides vm.sfx, LocalVm provides vm, LocalScreens provides screens, LocalPanelTint provides tint) {
+                CompositionLocalProvider(LocalSfx provides vm.sfx, LocalVm provides vm, LocalScreens provides screens, LocalPanelTint provides tint,
+                    com.pocketreo.app.ui.components.LocalPetColor provides petColor) {
                     Root(vm)
                 }
             }
