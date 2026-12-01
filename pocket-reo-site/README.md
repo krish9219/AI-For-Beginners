@@ -1,7 +1,7 @@
 # Pocket Reo website
 
-One self-contained page with nine tabs (Home, How it works, Features, App, Manual, Specs, Support, Policies, Buy):
-3D scroll scenes of the real Reo, rendered video clips, the product photos, the full user manual, FAQ and the shop policies.
+One self-contained page, written for first-time buyers and built around the pair. Tabs: Home, How it works, Features,
+Help and Get a pair (the manual and policies are linked from Help and the footer).
 
 | File | What it is |
 |---|---|
@@ -36,19 +36,18 @@ not legal advice. Also check the dispatch time (2 business days) and delivery es
 
 ## What's on the page
 
-* **Home:** 3D hero Reo (drag to spin, tap to pat) in bokeh particles; a pinned story where the face changes mood as you
-  scroll; a pinned pairing scene where a message flies from one Reo to the other; a horizontal photo gallery with parallax;
-  the five colours as 3D Reos (tap one to choose it: the whole site takes its colours); six video clips; feature cards;
-  counters.
-* **How it works:** six steps with clips on a timeline that draws as you scroll; how a message travels.
-* **Features:** pick any of the 36 faces for a 3D Reo, Find my Reo radar with a ring demo (sound), tap-to-share animation,
-  battery calculator (figures from `pocket-reo-firmware/tools/battery_modes.py`), games, safe updates.
-* **App:** Reo One screens in a tilting phone. **Manual:** 16 sections, searchable, with a table of contents.
-* **Specs:** the Reo taken apart layer by layer as you scroll, and the spec table. **Support**, **Policies**, **Buy**
-  (colour, quantity, pair pack, totals).
-* Custom cursor with a sparkle trail, magnetic buttons, tilt cards, page-transition curtain, smooth scrolling.
-* Phone layout with a sticky buy bar, light and dark themes, reduced-motion support, no tracking or cookies.
-* Tabs are links (`#features`, `#buy`, `#m-find` for a manual section), so they can be shared.
+* **Home:** two 3D Reos sending hearts to each other; a hands-on **"Try it"** demo (press "Big hug!", "Miss you",
+  "Hi!", "Wanna play?" or "Good night": the message flies over, their Reo buzzes and shows it, a reply comes back;
+  the quick messages are the firmware's own); 3 steps with clips; "Made for two" (couples, best friends, siblings,
+  roommates); what you can do together; six clips; the five colours; what one Reo does on its own; quick answers.
+* **How it works:** five steps with clips and a plain "Good to know" list (range, no internet, delivery time).
+* **Features:** pick any of 36 faces for a 3D Reo, Find my Reo with a ring demo, tap-to-share, battery calculator,
+  games, the Reo One app, and the details in plain words with the dimension drawing.
+* **Help:** questions, quick fixes, the full manual (searchable), contact, warranty. **Policies** in plain words.
+* **Get a pair:** a pair (default) or just one; your colour and their colour on two 3D Reos; total; the order button
+  shows a friendly "ordering opens soon" summary until `orderUrl` is set.
+* No technical jargon outside the manual. Phone layout with a sticky "Get a pair" bar, light and dark themes,
+  reduced-motion support, no tracking or cookies.
 
 ## Changing the Reo or the clips
 

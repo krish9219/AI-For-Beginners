@@ -64,20 +64,26 @@ function tickScreens(t) {
   });
 }
 
-/* ---------------------------------------------------------------- colour state */
+/* ---------------------------------------------------------------- colour state: your Reo (A) and theirs (B) */
 const COL = R3.COLOURS;
-let colour = 2;                                        // Blush pink, like the app's default
-const colourListeners = [];
+let colour = 2, colourB = 4;                           // Blush pink for you, Royal blue for your person
+const colourListeners = [], colourBListeners = [];
 function applyColourVars(i) {
   const c = COL[i], st = document.documentElement.style;
   st.setProperty("--shell", c.body); st.setProperty("--ear", c.ear); st.setProperty("--acc", c.accent);
   st.setProperty("--acc-2", mix(c.accent, "#ffffff", .35));
   $$("[data-colour-name]").forEach(e => e.textContent = c.name);
-  $$(".sw").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.c === i)));
+  $$('[data-swatches="a"] .sw').forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.c === i)));
   $$(".mini-reo").forEach(m => { if (m.dataset.c === undefined || m.dataset.c === "sel") setMini(m, i); });
   const meta = $('meta[name="theme-color"]'); if (meta) meta.content = c.accent;
 }
 function setColour(i) { if (i === colour) return; colour = i; applyColourVars(i); colourListeners.forEach(f => f(i)); }
+function setColourB(i) {
+  if (i === colourB) return; colourB = i;
+  const n = $("#colourNameB"); if (n) n.textContent = COL[i].name;
+  $$('[data-swatches="b"] .sw').forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.c === i)));
+  colourBListeners.forEach(f => f(i));
+}
 function mix(a, b, k) { const A = new T.Color(a), B = new T.Color(b); return "#" + A.lerp(B, k).getHexString(); }
 function setMini(m, i) { const c = COL[i]; m.style.setProperty("--b", c.body); m.style.setProperty("--e", c.ear); m.style.setProperty("--k", c.cheek); }
 /* a flat Reo (same outline as the app icon) with a live screen */
@@ -95,9 +101,15 @@ function makeMini(m) {
 }
 function buildSwatches() {
   $$("[data-swatches]").forEach(box => {
-    box.innerHTML = COL.map((c, i) => `<button class="sw magnetic-sm" data-c="${i}" style="--b:${c.body};--e:${c.ear}" aria-label="${c.name}" title="${c.name}" aria-pressed="${i === colour}"></button>`).join("");
+    const sel = box.dataset.swatches === "b" ? colourB : colour;
+    box.innerHTML = COL.map((c, i) => `<button class="sw" data-c="${i}" style="--b:${c.body};--e:${c.ear}" aria-label="${c.name}" title="${c.name}" aria-pressed="${i === sel}"></button>`).join("");
   });
-  document.addEventListener("click", e => { const b = e.target.closest(".sw"); if (b) { setColour(+b.dataset.c); burstAt(e.clientX, e.clientY, "spark", 14); } });
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".sw"); if (!b) return;
+    const box = b.closest("[data-swatches]");
+    (box && box.dataset.swatches === "b" ? setColourB : setColour)(+b.dataset.c);
+    burstAt(e.clientX, e.clientY, "spark", 14);
+  });
 }
 
 /* ---------------------------------------------------------------- 2D effects layer (cursor trail, bursts) */
@@ -135,28 +147,12 @@ function tickFx() {
   fctx.globalAlpha = 1;
 }
 
-/* ---------------------------------------------------------------- custom cursor */
-const cur = $("#cursor"), curRing = cur && cur.querySelector("b"), curDot = cur && cur.querySelector("i"), curLbl = cur && cur.querySelector("span");
-const mouse = {x: innerWidth / 2, y: innerHeight / 2, rx: innerWidth / 2, ry: innerHeight / 2, nx: 0, ny: 0, lastTrail: 0};
+/* ---------------------------------------------------------------- pointer (gentle parallax only; the normal cursor stays) */
+const mouse = {x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0};
 function initCursor() {
-  addEventListener("pointermove", e => {
-    mouse.x = e.clientX; mouse.y = e.clientY; mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = e.clientY / innerHeight * 2 - 1;
-    if (finePointer && performance.now() - mouse.lastTrail > 28) { trail(e.clientX, e.clientY); mouse.lastTrail = performance.now(); }
-  }, {passive: true});
-  if (!finePointer || reduce) return;
-  document.body.classList.add("has-cursor");
-  document.addEventListener("pointerover", e => {
-    const l = e.target.closest("[data-cursor]"), h = e.target.closest("a, button, summary, input, label, .vcard");
-    cur.classList.toggle("label", !!l); cur.classList.toggle("hover", !l && !!h); curLbl.textContent = l ? l.dataset.cursor : "";
-  });
+  addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = e.clientY / innerHeight * 2 - 1; }, {passive: true});
 }
-function tickCursor() {
-  if (!cur || !finePointer) return;
-  mouse.rx = lerp(mouse.rx, mouse.x, .18); mouse.ry = lerp(mouse.ry, mouse.y, .18);
-  curDot.style.transform = `translate(${mouse.x}px,${mouse.y}px)`;
-  curRing.style.transform = curLbl.style.transform = `translate(${mouse.rx}px,${mouse.ry}px)`;
-  curLbl.style.transform += " translate(-50%,-50%)";
-}
+function tickCursor() {}
 
 /* ---------------------------------------------------------------- WebGL: one canvas, many views */
 const glCanvas = $("#gl");
@@ -295,169 +291,174 @@ function pat(reo, state, x, y) {
 function squashScale(state, dt) { state.squash = Math.max(0, (state.squash || 0) - dt * .0022); const s = state.squash; return 1 + Math.sin(s * Math.PI * 3) * s * .09; }
 
 /* ---------------------------------------------------------------- scenes */
-const reos = [];             // every Reo that follows the chosen colour
-colourListeners.push(i => reos.forEach(r => {
-  if (r._tw) r._tw.kill();
-  const st = {k: 0}; r._tw = gsap.to(st, {k: 1, duration: .8, ease: "power2.inOut", onUpdate: () => r.tweenColour(COL[i], st.k)});
-}));
-const scroll = {hero: 0, story: 0, pair: 0, explode: 0};
+const reos = [], reosB = [];             // Reos in your colour, and in theirs
+const tweenTo = (r, c) => { if (r._tw) r._tw.kill(); const st = {k: 0}; r._tw = gsap.to(st, {k: 1, duration: .8, ease: "power2.inOut", onUpdate: () => r.tweenColour(c, st.k)}); };
+colourListeners.push(i => reos.forEach(r => tweenTo(r, COL[i])));
+colourBListeners.push(i => reosB.forEach(r => tweenTo(r, COL[i])));
 const built = {};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const cap1 = t => t.charAt(0) + t.slice(1).toLowerCase();
+const TAN15 = Math.tan(Math.PI / 12);
 
+/* two Reos facing each other, and something (a heart or a glowing message) that flies between them */
+function pairScene(v) {
+  const a = R3.create(COL[colour], {strap: false}), b = R3.create(COL[colourB], {strap: false});
+  reos.push(a); reosB.push(b); v.scene.add(a.group, b.group);
+  const shA = R3.shadow(2.6, .42), shB = R3.shadow(2.6, .42); v.scene.add(shA, shB);
+  const trail = emitter(v.scene, 260, "dot", true), hearts = emitter(v.scene, 90, "heart"), stars = emitter(v.scene, 90, "star", true);
+  const core = makePoints(1, "dot", true); v.scene.add(core);
+  const P = {a, b, shA, shB, fly: null, buzz: {a: 0, b: 0}, pat: {a: 0, b: 0}, gap: 1.25, scale: .85, lastEmit: 0};
+  P.reo = w => w === "a" ? a : b;
+  P.send = (from, kind = "heart", dur = 1250) => new Promise(res => { P.fly = {from, kind, t0: performance.now(), dur, res}; });
+  P.burst = (w, kind = "heart", n = 10) => {
+    const g = P.reo(w).group;
+    for (let i = 0; i < n; i++) (kind === "heart" ? hearts : stars).emit({x: g.position.x + (Math.random() - .5) * 1.2 * P.scale, y: g.position.y + .6 * P.scale, z: .9,
+      vx: (Math.random() - .5) * .035, vy: .02 + Math.random() * .03, decay: .013, size: (kind === "heart" ? .2 : .15) + Math.random() * .14,
+      c: i % 3 === 0 ? "#ffffff" : (kind === "heart" ? COL[colour].accent : "#fff3b0"), grow: kind === "heart" ? 0 : .6});
+  };
+  P.patIt = (w, face = 3, back) => { const r = P.reo(w); r.setFace(face); P.pat[w] = performance.now() + 600; P.burst(w, "heart", 10); chirp(); if (back !== undefined) setTimeout(() => r.setFace(back), 2400); };
+  P.layout = (t, gap, scale, yaw = .38) => {
+    P.gap = gap; P.scale = scale;
+    const bz = w => P.buzz[w] > t ? Math.sin(t * .09) * .07 : 0;
+    a.group.position.set(-gap, Math.sin(t * .0018) * .05, 0); b.group.position.set(gap, Math.sin(t * .0018 + 1.3) * .05, 0);
+    a.group.rotation.set(0, yaw + mouse.nx * .12, bz("a")); b.group.rotation.set(0, -yaw + mouse.nx * .12, bz("b"));
+    [["a", a], ["b", b]].forEach(([w, r]) => { const k = Math.max(0, (P.pat[w] - t) / 600); r.group.scale.setScalar(scale * (1 + Math.sin(k * Math.PI * 3) * k * .08)); });
+    shA.position.set(-gap, -.81 * scale, 0); shB.position.set(gap, -.81 * scale, 0); shA.scale.setScalar(scale); shB.scale.setScalar(scale);
+  };
+  P.update = (t, dt, r) => {
+    const ca = core.geometry.attributes;
+    if (P.fly) {
+      const f = P.fly, k = clamp((performance.now() - f.t0) / f.dur), e = ease(k), sgn = f.from === "a" ? 1 : -1;
+      const x = sgn * lerp(-P.gap, P.gap, e), y = .35 * P.scale + Math.sin(e * Math.PI) * 1.0, z = .7 + Math.sin(e * Math.PI) * .5;
+      const c = new T.Color(f.kind === "heart" ? COL[colour].accent : "#ffe3ea");
+      ca.position.setXYZ(0, x, y, z); ca.aSize.setX(0, f.kind === "heart" ? 0 : .55); ca.aAlpha.setX(0, 1); ca.aColor.setXYZ(0, c.r, c.g, c.b);
+      if (!reduce && t - P.lastEmit > 16) {
+        P.lastEmit = t;
+        for (let i = 0; i < 3; i++) trail.emit({x: x + (Math.random() - .5) * .08, y: y + (Math.random() - .5) * .08, z, vx: (Math.random() - .5) * .006, vy: (Math.random() - .5) * .006, decay: .035, size: .07 + Math.random() * .16, c: i ? COL[colour].accent : "#ffffff"});
+        if (f.kind === "heart") hearts.emit({x, y, z, decay: .45, size: .36, c: COL[colour].accent});
+      }
+      if (k >= 1) { P.fly = null; ca.aAlpha.setX(0, 0); f.res(); }
+    } else ca.aAlpha.setX(0, 0);
+    ca.position.needsUpdate = ca.aSize.needsUpdate = ca.aAlpha.needsUpdate = ca.aColor.needsUpdate = true;
+    const sc = pxPerUnit(v, r); core.material.uniforms.scale.value = sc; trail.update(dt, sc); hearts.update(dt, sc); stars.update(dt, sc);
+    a.update(t); b.update(t + 400);
+  };
+  P.side = (e, el) => { const rc = el.getBoundingClientRect(); return e.clientX < rc.left + rc.width / 2 ? "a" : "b"; };
+  return P;
+}
+/* frame both Reos: pull the camera back until both fit across, and the arc fits above */
+function fitPair(v, P, lookY = .2, minD = 5.4) {
+  const W2 = P.gap + 1.1 * P.scale, d = Math.max(minD, W2 / (TAN15 * v.camera.aspect) * 1.06, 1.5 / TAN15);
+  v.camera.position.set(mouse.nx * -.25, .55 - mouse.ny * .1, d); v.camera.lookAt(0, lookY, 0);
+}
+/* "You" / "Your person" labels under the two Reos */
+const tmpV = new T.Vector3();
+function placeLabels(v, P, la, lb, r) {
+  [[la, P.a], [lb, P.b]].forEach(([l, reo]) => {
+    if (!l) return;
+    tmpV.set(reo.group.position.x, -1.0 * P.scale - .08, 0).project(v.camera);
+    l.style.transform = `translate(${(tmpV.x * .5 + .5) * r.width}px, ${(-tmpV.y * .5 + .5) * r.height}px) translate(-50%, 0)`;
+    l.style.opacity = reo.group.visible ? 1 : 0;
+  });
+}
+
+/* Home hero: the pair, sending hearts back and forth */
 function buildHero() {
   const v = newView("hero"); if (!v.el) return;
-  const reo = R3.create(COL[colour]); v.scene.add(reo.group); reos.push(reo);
-  const sh = R3.shadow(3, .4); sh.position.y = -1.02; v.scene.add(sh);
-  const back = bokeh(v.scene, mobile() ? 70 : 140, [12, 9, 6, -3], [COL[colour].body, COL[colour].accent, "#ffffff", COL[colour].ear]);
-  const front = bokeh(v.scene, 26, [9, 7, 2, 2.4], ["#ffffff", COL[colour].body], "dot");
-  colourListeners.push(i => { back.recolour([COL[i].body, COL[i].accent, "#ffffff", COL[i].ear]); front.recolour(["#ffffff", COL[i].body]); });
-  const hearts = emitter(v.scene, 40, "heart");
-  const st = {yaw: -.35, vel: 0, restFace: 0, squash: 0};
-  const faces = [0, 6, 2, 9, 5, 14, 27]; let fi = 0, nextFace = 4200;
-  reo.setFace(0);
-  v.el.dataset.cursor = "Drag · Tap";
-  grabbable(v.el, st, e => {
-    pat(reo, st, e.clientX, e.clientY);
-    for (let i = 0; i < 8; i++) hearts.emit({x: (Math.random() - .5) * .8, y: .6, z: .8, vx: (Math.random() - .5) * .04, vy: .03 + Math.random() * .03, decay: .012, size: .18 + Math.random() * .14, c: i % 2 ? COL[colour].accent : "#ffffff", drag: .99});
-  });
-  let intro = 0;
+  const P = pairScene(v);
+  const back = bokeh(v.scene, mobile() ? 60 : 120, [12, 8, 6, -3], [COL[colour].body, COL[colour].accent, "#ffffff", COL[colourB].body]);
+  colourListeners.push(i => back.recolour([COL[i].body, COL[i].accent, "#ffffff", COL[colourB].body]));
+  const rest = {a: 0, b: 6};
+  P.a.setFace(rest.a); P.b.setFace(rest.b);
+  v.el.addEventListener("click", e => { const w = P.side(e, v.el); P.patIt(w, 3, rest[w]); });
+  let next = 1600, who = "a", busy = false, intro = 0;
+  async function exchange() {
+    busy = true; const s = who, o = s === "a" ? "b" : "a";
+    P.reo(s).setFace(3); await P.send(s, "heart", 1300);
+    P.buzz[o] = performance.now() + 700; P.reo(o).setFace(3); P.burst(o, "heart", 10);
+    await wait(1900); P.reo(s).setFace(rest[s]); P.reo(o).setFace(rest[o]); who = o; busy = false;
+  }
   v.update = (t, dt, r) => {
-    intro = Math.min(1, intro + dt / 1600);
-    const p = scroll.hero, ei = ease(intro);
-    if (!st.dragging) { st.yaw += st.vel; st.vel *= .94; st.yaw = lerp(st.yaw, -.35 + mouse.nx * .35 + Math.sin(t * .0005) * .12 + p * 2.2, .04); }
-    reo.group.rotation.y = st.yaw;
-    reo.group.rotation.x = lerp(reo.group.rotation.x, .08 + mouse.ny * .12, .05);
-    reo.group.rotation.z = Math.sin(t * .0011) * .04;
-    const s = squashScale(st, dt) * (.7 + .3 * ei) * (1 - p * .25);
-    reo.group.scale.set(s * (1 + (st.squash || 0) * .04), s, s);
-    reo.group.position.y = Math.sin(t * .0016) * .08 + (1 - ei) * -1.2 + p * 1.4;
-    sh.scale.setScalar(1 - Math.sin(t * .0016) * .06); sh.material.opacity = 1 - p;
-    v.camera.position.set(mouse.nx * -.3, .45 - mouse.ny * .2, mobile() ? 8.2 : 8.6); v.camera.lookAt(mobile() ? 0 : .35, .1, 0);
-    if (t > nextFace && !st.squash && performance.now() - (st.patT || 0) > 0) { fi = (fi + 1) % faces.length; st.restFace = faces[fi]; reo.setFace(faces[fi]); nextFace = t + 4200; }
-    back.pts.position.set(mouse.nx * .5, -mouse.ny * .3 + p * 2, 0); front.pts.position.set(mouse.nx * -.9, mouse.ny * .5 - p * 3, 0);
-    const sc = pxPerUnit(v, r); back.update(t, sc); front.update(t, sc); hearts.update(dt, sc);
-    reo.update(t);
+    intro = Math.min(1, intro + dt / 1400); const ei = ease(intro), m = r.width < 700;
+    if (!busy && t > next && v.visible && !reduce) { next = t + 5200; exchange(); }
+    P.layout(t, m ? 1.12 : 1.3, (m ? .9 : .95) * (.72 + .28 * ei), .42);
+    fitPair(v, P, .25, 5.6);
+    back.pts.position.set(mouse.nx * .5, -mouse.ny * .3, 0); back.update(t, pxPerUnit(v, r));
+    P.update(t, dt, r);
   };
 }
 
-function buildStory() {
-  const v = newView("story"); if (!v.el) return;
-  const reo = R3.create(COL[colour]); v.scene.add(reo.group); reos.push(reo);
-  const sh = R3.shadow(3, .3); sh.position.y = -1.02; v.scene.add(sh);
-  const fxh = emitter(v.scene, 60, "heart"), fxs = emitter(v.scene, 60, "star", true);
-  const items = $$(".moods li"); let cur = -1, lastEmit = 0;
-  v.update = (t, dt, r) => {
-    const p = scroll.story, idx = Math.min(items.length - 1, Math.floor(p * items.length * .999));
-    if (idx !== cur) { cur = idx; items.forEach((li, i) => li.classList.toggle("on", i === idx)); reo.setFace(+items[idx].dataset.mood); }
-    const z = lerp(9.2, 6.6, ease(seg(p, 0, .5))), yaw = lerp(-.6, 0, ease(seg(p, 0, .35))) + Math.sin(t * .0007) * .06;
-    v.camera.position.set(0, lerp(.5, .35, seg(p, 0, .5)), z); v.camera.lookAt(0, lerp(.05, .2, seg(p, 0, .5)), 0);
-    reo.group.rotation.y = yaw; reo.group.position.y = Math.sin(t * .0018) * .05;
-    const mood = +items[idx].dataset.mood;
-    if (t - lastEmit > 140 && v.visible && !reduce) {
-      lastEmit = t;
-      if (mood === 3) fxh.emit({x: (Math.random() - .5) * 1.6, y: .2, z: .7, vx: (Math.random() - .5) * .02, vy: .02 + Math.random() * .015, decay: .008, size: .2 + Math.random() * .2, c: Math.random() < .5 ? COL[colour].accent : "#ff8fa3"});
-      if (mood === 24) fxs.emit({x: (Math.random() - .5) * 2.6, y: (Math.random() - .2) * 1.8, z: .5 + Math.random(), decay: .02, size: .25 + Math.random() * .25, c: "#fff6c8", grow: 1});
-      if (mood === 1) fxs.emit({x: .6 + Math.random() * .3, y: .9, z: .4, vx: .006, vy: .012, decay: .012, size: .16, c: "#cfe3ff"});
-      if (mood === 28) fxh.emit({x: (Math.random() - .5) * 2, y: 1.3, z: .2, vy: -.008, decay: .01, size: .12, c: "#a9b9d6"});
+/* Home "Try it": press a message, watch it fly over, see the reply */
+function buildDemo() {
+  const v = newView("demo"); if (!v.el) return;
+  const P = pairScene(v);
+  const la = $(".try-stage .who-a"), lb = $(".try-stage .who-b"), cap = $("#tryCap"), btns = $$("#tryButtons button");
+  const idle = () => { P.a.setFace(0); P.b.setFace(6); };
+  idle();
+  let running = false, played = false;
+  const say = txt => { cap.textContent = txt; if (!reduce) gsap.fromTo(cap, {opacity: 0, y: 8}, {opacity: 1, y: 0, duration: .35}); };
+  const ding = () => { tone(880, .12); tone(1175, .14, .1); };
+  async function msg(text, reply, o = {}) {
+    P.a.showText(["SENDING", text]); say(o.s1 || `You sent "${cap1(text)}".`);
+    tone(660, .1); await P.send("a", o.kind || "orb", 1300);
+    P.buzz.b = performance.now() + 800; ding();
+    P.b.showText(["FROM YOU", text]); say(o.s2 || `Their Reo buzzed and showed "${cap1(text)}".`);
+    await wait(1500);
+    if (o.faceB !== undefined) { P.b.setFace(o.faceB); P.burst("b", o.burstB || "heart", 10); }
+    await wait(1000);
+    P.b.showText(["SENDING", reply]); say(o.s3 || `They sent "${cap1(reply)}" back.`);
+    await P.send("b", o.kindBack || "heart", 1300);
+    P.buzz.a = performance.now() + 800; ding();
+    P.a.showText(["FROM THEM", reply]); await wait(1400);
+    if (o.faceA !== undefined) { P.a.setFace(o.faceA); P.burst("a", o.burstA || "heart", 10); }
+    say(o.s4 || "That's it. Try another one.");
+  }
+  const ACTS = {
+    hug: () => msg("BIG HUG!", "LOVE YOU", {kind: "heart", faceB: 3, faceA: 3, s2: "Their Reo buzzed and showed your hug.", s3: 'They loved it, and sent "Love you" back.', s4: "A hug, from one keyring to the other. Try another."}),
+    miss: () => msg("MISS YOU", "MISS YOU", {faceB: 28, faceA: 24, burstA: "star", s2: 'Their Reo buzzed: "Miss you".', s3: "They miss you too.", s4: "Little words, sent from your keys."}),
+    hi: () => msg("HI!", "HI!", {faceB: 2, faceA: 9, burstB: "star", burstA: "star", s4: "A hello, without picking up your phone."}),
+    night: () => msg("GOOD NIGHT", "GOOD NIGHT", {faceB: 26, faceA: 1, burstB: "star", burstA: "star", s4: "Sweet dreams. Both Reos nod off."}),
+    game: async () => {
+      P.a.showText(["SENDING", "WANNA PLAY?"]); say('You asked: "Wanna play?"');
+      tone(660, .1); await P.send("a", "orb", 1200); P.buzz.b = performance.now() + 800; ding();
+      P.b.showText(["GAME", "LET'S PLAY!"]); say("They said yes. Rock, paper, scissors!");
+      await wait(1400);
+      for (const n of ["3", "2", "1"]) { P.a.showText([n]); P.b.showText([n]); tone(520, .1); await wait(650); }
+      const H = ["ROCK", "PAPER", "SCISSORS"], x = Math.floor(Math.random() * 3), y = Math.floor(Math.random() * 3);
+      P.a.showText(["YOU", H[x]]); P.b.showText(["THEM", H[y]]); await wait(1400);
+      if (x === y) { P.a.setFace(9); P.b.setFace(9); say(`Both picked ${H[x].toLowerCase()}. It's a draw!`); }
+      else if ((x - y + 3) % 3 === 1) { P.a.setFace(27); P.burst("a", "star", 16); P.b.setFace(10); say(`${cap1(H[x])} beats ${H[y].toLowerCase()}. You win!`); }
+      else { P.b.setFace(27); P.burst("b", "star", 16); P.a.setFace(10); say(`${cap1(H[y])} beats ${H[x].toLowerCase()}. They win. Rematch?`); }
+      await wait(1200);
+    },
+  };
+  async function run(name) {
+    if (running || !ACTS[name]) return; running = true; played = true;
+    const btn = btns.find(b => b.dataset.act === name);
+    btns.forEach(b => { b.disabled = b !== btn; b.setAttribute("aria-pressed", String(b === btn)); });
+    try { await ACTS[name](); } finally {
+      await wait(1800); idle();
+      btns.forEach(b => { b.disabled = false; b.setAttribute("aria-pressed", "false"); }); running = false;
     }
-    const sc = pxPerUnit(v, r); fxh.update(dt, sc); fxs.update(dt, sc);
-    reo.update(t);
-  };
-}
-
-function buildPair() {
-  const v = newView("pair"); if (!v.el) return;
-  const a = R3.create(COL[colour], {strap: false}), other = colour === 4 ? 1 : 4;
-  const b = R3.create(COL[other], {strap: false});
-  reos.push(a); v.scene.add(a.group, b.group);
-  const shA = R3.shadow(2.6, .45), shB = R3.shadow(2.6, .45); v.scene.add(shA, shB);
-  const orb = emitter(v.scene, 220, "dot", true), hearts = emitter(v.scene, 40, "heart");
-  const core = makePoints(1, "dot", true); v.scene.add(core);
-  const back = bokeh(v.scene, 90, [14, 8, 4, -3], ["#ffffff", COL[colour].accent, "#9fb4ff"]);
-  const steps = $$(".pstep"); let phase = -1, lastT = 0;
-  function setPhase(ph) {
-    if (ph === phase) return; phase = ph; steps.forEach((s, i) => s.classList.toggle("on", i === ph));
-    if (ph === 0) { a.setFace(2); b.setFace(17); }
-    if (ph === 1) { a.showText(["PAIRED", "<3"]); b.showText(["PAIRED", "<3"]); }
-    if (ph === 2) { a.showText(["SENDING", "MISS YOU"]); b.setFace(18); }
-    if (ph === 3) { b.showText(["NEW MESSAGE", "MISS YOU"]); a.setFace(3); }
   }
-  const P = new T.Vector3();
+  btns.forEach(b => b.addEventListener("click", () => run(b.dataset.act)));
+  v.el.addEventListener("click", e => { const w = P.side(e, v.el); P.patIt(w, 3, running ? undefined : (w === "a" ? 0 : 6)); });
+  v.autoplay = () => { if (!played && !reduce) setTimeout(() => { if (!played) run("hug"); }, 500); };
   v.update = (t, dt, r) => {
-    const p = scroll.pair, m = mobile();
-    const gap = lerp(m ? 2.2 : 3.6, m ? 1.05 : 1.45, ease(seg(p, 0, .22)));
-    const shake = seg(p, .12, .26) > 0 && seg(p, .12, .26) < 1 ? Math.sin(t * .05) * .12 : 0;
-    a.group.position.set(-gap, Math.sin(t * .002) * .05, 0); b.group.position.set(gap, Math.sin(t * .002 + 1) * .05, 0);
-    a.group.rotation.set(0, .45 - seg(p, .3, .5) * .15, shake); b.group.rotation.set(0, -.45 + seg(p, .3, .5) * .15, -shake);
-    const buzz = p > .72 && p < .8 ? Math.sin(t * .09) * .06 : 0; b.group.rotation.z += buzz;
-    const s = m ? .62 : .78; a.group.scale.setScalar(s); b.group.scale.setScalar(s);
-    shA.position.set(-gap, -.82, 0); shB.position.set(gap, -.82, 0); shA.scale.setScalar(s); shB.scale.setScalar(s);
-    v.camera.position.set(0, .5, m ? 8.6 : 7.4); v.camera.lookAt(0, -.05, 0);
-    setPhase(p < .2 ? 0 : p < .4 ? 1 : p < .7 ? 2 : 3);
-    // the message: an orb arcing from Reo A to Reo B (and a heart flying back)
-    let k = -1, dir = 1;
-    if (p >= .44 && p <= .7) k = ease(seg(p, .44, .7));
-    if (p >= .82 && p <= .98) { k = ease(seg(p, .82, .98)); dir = -1; }
-    const ca = core.geometry.attributes;
-    if (k >= 0) {
-      const x = dir * lerp(-gap, gap, k), y = .25 + Math.sin(k * Math.PI) * 1.3, z = .6 + Math.sin(k * Math.PI) * .5; P.set(x, y, z);
-      ca.position.setXYZ(0, x, y, z); ca.aSize.setX(0, .7); ca.aAlpha.setX(0, 1); const c = new T.Color(dir > 0 ? "#ffd6e0" : COL[colour].accent); ca.aColor.setXYZ(0, c.r, c.g, c.b);
-      if (t - lastT > 16 && !reduce) { lastT = t; for (let i = 0; i < 3; i++) orb.emit({x: x + (Math.random() - .5) * .1, y: y + (Math.random() - .5) * .1, z, vx: (Math.random() - .5) * .01, vy: (Math.random() - .5) * .01, decay: .03, size: .1 + Math.random() * .2, c: i ? COL[colour].accent : "#ffffff"}); }
-      if (dir < 0 && Math.random() < .3) hearts.emit({x, y, z, vx: (Math.random() - .5) * .02, vy: .01, decay: .02, size: .25, c: COL[colour].accent});
-    } else ca.aAlpha.setX(0, 0);
-    // pairing link: sparks flowing between the two
-    if (p > .2 && p < .4 && t - lastT > 30 && !reduce) { lastT = t; const q = Math.random(); orb.emit({x: lerp(-gap, gap, q), y: .25 + Math.sin(q * Math.PI) * .35, z: .5, vy: .004, decay: .025, size: .12 + Math.random() * .1, c: Math.random() < .5 ? "#ffffff" : COL[colour].accent}); }
-    ca.position.needsUpdate = ca.aSize.needsUpdate = ca.aAlpha.needsUpdate = ca.aColor.needsUpdate = true;
-    const sc = pxPerUnit(v, r); core.material.uniforms.scale.value = sc; orb.update(dt, sc); hearts.update(dt, sc); back.update(t, sc);
-    a.update(t); b.update(t);
+    const m = r.width < 700;
+    P.layout(t, m ? 1.05 : 1.4, m ? .82 : .92, .32);
+    fitPair(v, P, .3, 5.6);
+    placeLabels(v, P, la, lb, r); P.update(t, dt, r);
   };
 }
 
-function buildLineup() {
-  const v = newView("lineup"); if (!v.el) return;
-  const list = COL.map((c, i) => { const r = R3.create(c, {strap: false}); r.setFace([0, 6, 3, 29, 2][i]); v.scene.add(r.group); return r; });
-  const shadows = COL.map(() => { const s = R3.shadow(2.4, .35); v.scene.add(s); return s; });
-  const sparks = emitter(v.scene, 80, "star", true);
-  const st = {drop: reduce ? 1 : 0, hover: -1};
-  v.el.dataset.cursor = "Pick";
-  const ray = new T.Raycaster(), ndc = new T.Vector2();
-  function pick(e) {
-    const r = v.el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-    ray.setFromCamera(ndc, v.camera);
-    let best = -1, bd = 1e9; list.forEach((reo, i) => { const h = ray.intersectObject(reo.group, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = i; } });
-    return best;
-  }
-  v.el.addEventListener("pointermove", e => { st.hover = pick(e); });
-  v.el.addEventListener("pointerleave", () => st.hover = -1);
-  v.el.addEventListener("click", e => {
-    const i = pick(e); if (i < 0) return; setColour(i); chirp();
-    for (let k = 0; k < 24; k++) sparks.emit({x: list[i].group.position.x + (Math.random() - .5) * 1.4, y: (Math.random() - .3) * 1.6, z: 1, vx: (Math.random() - .5) * .03, vy: .01 + Math.random() * .03, g: -.0008, decay: .02, size: .15 + Math.random() * .2, c: k % 2 ? "#ffffff" : COL[i].accent});
-  });
-  v.dropIn = () => { if (!reduce) { st.drop = 0; gsap.to(st, {drop: 1, duration: 2.2, ease: "power2.out"}); } };
-  v.update = (t, dt, r) => {
-    const m = v.camera.aspect < 1.6, gap = 2.05, half = m ? 3.5 : (gap * 2 + 1.5) * 1.08;
-    const dist = Math.max(half / Math.tan(T.MathUtils.degToRad(v.camera.fov / 2)) / Math.max(.5, v.camera.aspect), m ? 2.6 / Math.tan(T.MathUtils.degToRad(v.camera.fov / 2)) : 0);
-    const spot = i => m ? (i < 3 ? [(i - 1) * 2.1, 1.1] : [(i - 3.5) * 2.1, -1.15]) : [(i - 2) * gap, 0];
-    v.camera.position.set(mouse.nx * .4, .8, Math.max(7.5, dist)); v.camera.lookAt(0, m ? -.1 : -.05, 0);
-    list.forEach((reo, i) => {
-      const sel = i === colour, hov = i === st.hover, d = clamp(st.drop * 1.6 - i * .15);
-      const g = reo.group, ty = (1 - ease(d)) * 5 + Math.sin(t * .002 + i) * .06 + (sel ? .18 : 0) + (hov ? .1 : 0);
-      const [sx, sy] = spot(i); g.position.x = sx; g.position.y = lerp(g.position.y, ty + sy, .12); g.position.z = lerp(g.position.z, sel ? .9 : 0, .08);
-      g.rotation.y = lerp(g.rotation.y, sel ? Math.sin(t * .0012) * .25 : (mouse.nx * .5 - (i - 2) * .12), .06);
-      const s = lerp(g.scale.x, sel ? 1.08 : .9, .1); g.scale.setScalar(s);
-      shadows[i].position.set(g.position.x, -1.0 + sy, g.position.z); shadows[i].material.opacity = d;
-      reo.update(t + i * 300);
-    });
-    sparks.update(dt, pxPerUnit(v, r));
-  };
-}
-
+/* Features: one Reo you can spin, pat, and dress in any of the 36 faces */
 function buildPlay() {
   const v = newView("play"); if (!v.el) return;
   const reo = R3.create(COL[colour]); reos.push(reo); v.scene.add(reo.group);
   const sh = R3.shadow(3, .35); sh.position.y = -1.02; v.scene.add(sh);
   const hearts = emitter(v.scene, 40, "heart");
   const st = {yaw: -.4, vel: 0, restFace: 0};
-  v.el.dataset.cursor = "Pat me";
   grabbable(v.el, st, e => { pat(reo, st, e.clientX, e.clientY); for (let i = 0; i < 8; i++) hearts.emit({x: (Math.random() - .5), y: .6, z: .8, vx: (Math.random() - .5) * .04, vy: .03 + Math.random() * .03, decay: .012, size: .2, c: i % 2 ? COL[colour].accent : "#fff"}); });
   v.reo = reo; v.st = st;
   v.update = (t, dt, r) => {
@@ -469,79 +470,27 @@ function buildPlay() {
   };
 }
 
+/* Buy: your pair, in the two colours you pick (or just one) */
 function buildBuy() {
   const v = newView("buy"); if (!v.el) return;
-  const reo = R3.create(COL[colour]); reos.push(reo); v.scene.add(reo.group);
-  const sh = R3.shadow(3, .45); sh.position.y = -1.02; v.scene.add(sh);
-  const back = bokeh(v.scene, 90, [10, 8, 5, -2.5], ["#ffffff", COL[colour].body, COL[colour].accent]);
+  const P = pairScene(v);
+  const back = bokeh(v.scene, 70, [10, 8, 5, -2.5], ["#ffffff", COL[colour].body, COL[colour].accent]);
   colourListeners.push(i => back.recolour(["#ffffff", COL[i].body, COL[i].accent]));
-  const st = {yaw: -.4, vel: 0, restFace: 0};
-  v.el.dataset.cursor = "Drag";
-  grabbable(v.el, st, e => pat(reo, st, e.clientX, e.clientY));
-  reo.setFace(0);
+  const la = $("#buyWhoA"), lb = $("#buyWhoB");
+  P.a.setFace(3); P.b.setFace(3);
+  let next = 2500, busy = false, single = 0;
+  v.n = 2;
+  v.el.addEventListener("click", e => { const w = v.n === 1 ? "a" : P.side(e, v.el); P.patIt(w, 3); });
   v.update = (t, dt, r) => {
-    if (!st.dragging) { st.yaw += st.vel; st.vel *= .95; st.yaw += .003; }
-    reo.group.rotation.y = st.yaw; const s = squashScale(st, dt); reo.group.scale.set(s, s, s);
-    reo.group.position.y = Math.sin(t * .0016) * .07;
-    v.camera.position.set(0, .5, mobile() ? 6.6 : 7.4); v.camera.lookAt(0, 0, 0);
-    back.update(t, pxPerUnit(v, r)); reo.update(t);
-  };
-}
-
-/* Specs: take the Reo apart, layer by layer, as you scroll */
-function buildExplode() {
-  const v = newView("explode"); if (!v.el) return;
-  const reo = R3.create(COL[colour], {strap: false}); reos.push(reo);
-  const root = new T.Group(); v.scene.add(root);
-  const front = new T.Group(), back = new T.Group(), oled = new T.Group(), board = new T.Group(), batt = new T.Group(), maskG = new T.Group();
-  root.add(front, back, oled, board, batt, maskG);
-  const kids = [...reo.pivot.children], body = kids[0];
-  const clip = n => { const m = R3.cutHole(body.material.clone()); m.clippingPlanes = [new T.Plane(new T.Vector3(0, 0, n), 0)]; m.side = T.DoubleSide; return m; };
-  const fb = new T.Mesh(body.geometry, clip(1)), bb = new T.Mesh(body.geometry, clip(-1));
-  front.add(fb); back.add(bb);
-  const bodyMats = [fb.material, bb.material];
-  colourListeners.push(() => setTimeout(() => bodyMats.forEach(m => m.color.copy(body.material.color)), 820));
-  kids.slice(1).forEach(k => {
-    const isMask = k.name === "mask";
-    (isMask ? maskG : front).add(k);
-  });
-  // inside parts (simple, generic shapes)
-  const box = (w, h, d, c, rough = .6, metal = 0) => new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({color: new T.Color(c).convertSRGBToLinear(), roughness: rough, metalness: metal}));
-  const om = box(1.12, .62, .06, "#16171a"); oled.add(om);
-  const os = new T.Mesh(new T.PlaneGeometry(.98, .48), new T.MeshBasicMaterial({map: reo.screenTexture, toneMapped: false})); os.position.z = .032; oled.add(os);
-  const fpc = box(.3, .2, .01, "#c98a2e", .4, .3); fpc.position.set(0, -.38, -.02); oled.add(fpc);
-  const pcb = box(1.32, 1.18, .05, "#1e6b4c", .5); board.add(pcb);
-  [[-.3, .2, .34, .34, "#1b1b1e"], [.32, .25, .26, .2, "#2a2a2e"], [.3, -.25, .18, .18, "#1b1b1e"], [-.35, -.3, .22, .12, "#c9ccd2"]].forEach(([x, y, w, h, c]) => { const m = box(w, h, .06, c, .4, c === "#c9ccd2" ? .8 : 0); m.position.set(x, y, .05); board.add(m); });
-  const ant = box(.5, .05, .01, "#d4a64a", .3, .9); ant.position.set(0, .5, .03); board.add(ant);
-  const usb = box(.22, .08, .12, "#b8bcc4", .3, .9); usb.position.set(0, -.6, 0); board.add(usb);
-  const bm = box(1.18, .86, .16, "#c7cad1", .35, .6); batt.add(bm);
-  const lc = document.createElement("canvas"); lc.width = 256; lc.height = 128; const lx = lc.getContext("2d");
-  lx.fillStyle = "#e8eaee"; lx.fillRect(0, 0, 256, 128); lx.fillStyle = "#2a2c33"; lx.font = "900 44px Nunito, sans-serif"; lx.textAlign = "center"; lx.fillText("600 mAh", 128, 62); lx.font = "700 20px Nunito, sans-serif"; lx.fillText("3.7 V Li-Po", 128, 96);
-  const bl = new T.Mesh(new T.PlaneGeometry(.9, .45), new T.MeshBasicMaterial({map: new T.CanvasTexture(lc)})); bl.position.z = .081; batt.add(bl);
-  const sw = box(.08, .2, .1, "#1e1e22"); sw.position.set(.88, -.1, -.2); back.add(sw);
-  const labels = $$(".ex-labels span"), legend = $$(".ex-legend li"), parts = [front, maskG, oled, board, batt, back];
-  reo.setFace(0);
-  const tmp = new T.Vector3();
-  v.update = (t, dt, r) => {
-    const p = scroll.explode, e = ease(seg(p, .08, .8)), m = mobile();
-    root.rotation.y = lerp(0, m ? -.95 : -1.05, ease(seg(p, 0, .5))) + Math.sin(t * .0005) * .03;
-    root.rotation.x = lerp(.05, .22, ease(seg(p, 0, .5)));
-    const sp = m ? .85 : 1;
-    maskG.position.z = lerp(0, 2.9, e) * sp; front.position.z = lerp(0, 2.1, e) * sp;
-    oled.position.z = lerp(.35, 1.15, e) * sp; board.position.z = lerp(.1, .1, e); batt.position.z = lerp(-.15, -1.0, e) * sp; back.position.z = lerp(0, -2.1, e) * sp;
-    oled.visible = board.visible = batt.visible = e > .02;
-    root.position.y = m ? -.1 : -.25; root.position.x = m ? 0 : lerp(1.1, .9, e);
-    v.camera.position.set(0, .6, lerp(7.6, m ? 11.5 : 9.2, e)); v.camera.lookAt(root.position.x, -.1, 0);
-    root.updateMatrixWorld(true);
-    labels.forEach((l, i) => {
-      const part = parts[i]; part.getWorldPosition(tmp); tmp.y += [.75, .38, .3, .55, .42, .7][i];
-      tmp.project(v.camera);
-      const x = (tmp.x * .5 + .5) * r.width, y = (-tmp.y * .5 + .5) * r.height;
-      const show = clamp((e - .25 - i * .06) * 6);
-      l.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${.6 + .4 * show})`; l.style.opacity = show;
-      legend[i].classList.toggle("on", show > .5);
-    });
-    reo.update(t);
+    single = lerp(single, v.n === 1 ? 1 : 0, .1);
+    const m = r.width < 600;
+    P.layout(t, lerp(m ? 1.0 : 1.1, 0, single), (m ? .85 : .95) * (1 + single * .15), lerp(.35, 0, single));
+    P.b.group.visible = P.shB.visible = single < .9;
+    if (P.b.group.visible) P.b.group.scale.multiplyScalar(1 - single);
+    fitPair(v, P, .2, 5.4);
+    if (!busy && v.n === 2 && t > next && v.visible && !reduce) { next = t + 6000; busy = true; P.send("a", "heart", 1300).then(() => { P.buzz.b = performance.now() + 700; P.burst("b", "heart", 8); busy = false; }); }
+    placeLabels(v, P, la, lb, r); if (lb) lb.style.opacity = v.n === 2 ? 1 : 0;
+    back.update(t, pxPerUnit(v, r)); P.update(t, dt, r);
   };
 }
 
@@ -579,65 +528,51 @@ const pages = $$(".page");
 
 function pageInit(id, el) {
   // shared: split headings, reveals, tilt, magnetic, videos
-  $$(".split", el).forEach(h => { splitText(h); animateSplit(h, !!h.closest(".page-hero, .hero, .buy-panel, .explode-head")); });
+  $$(".split", el).forEach(h => { splitText(h); animateSplit(h, !!h.closest(".page-hero, .hero, .buy-panel")); });
   $$(".reveal", el).forEach((r, i) => gsap.to(r, {opacity: 1, y: 0, duration: 1, ease: "power3.out", delay: r.closest(".hero, .page-hero") ? .5 + i * .1 : 0,
     scrollTrigger: r.closest(".hero, .page-hero") ? undefined : {trigger: r, start: "top 90%", once: true}}));
-  if (!reduce) $$(".bcard, .game, .afact, .msec, details, .tl-step, .scard, .gcard", el).forEach(c => gsap.from(c, {y: 50, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: {trigger: c, start: "top 92%", once: true}}));
+  if (!reduce) $$(".game, .msec, details, .tl-step, .scard, .step3, .for-card, .does, .solo", el).forEach(c => gsap.from(c, {y: 50, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: {trigger: c, start: "top 92%", once: true}}));
   (INIT[id] || (() => {}))(el);
 }
 
 const INIT = {
   home(el) {
-    if (!built.home) { built.home = true; buildHero(); buildStory(); buildPair(); buildLineup(); }
-    ScrollTrigger.create({trigger: "#hero", start: "top top", end: "bottom top", scrub: true, onUpdate: s => scroll.hero = s.progress});
+    if (!built.home) { built.home = true; buildHero(); buildDemo(); }
     if (!reduce) {
-      gsap.to(".hero-copy", {yPercent: -40, opacity: 0, ease: "none", scrollTrigger: {trigger: "#hero", start: "top top", end: "bottom top", scrub: true}});
-      gsap.to(".hero-glow", {scale: 1.4, opacity: .2, ease: "none", scrollTrigger: {trigger: "#hero", start: "top top", end: "bottom top", scrub: true}});
-      gsap.from(".hero-foot, .scroll-cue", {opacity: 0, y: 20, duration: 1, delay: .9});
+      gsap.to(".hero-copy", {yPercent: -18, opacity: .2, ease: "none", scrollTrigger: {trigger: "#hero", start: "top top", end: "bottom top", scrub: true}});
+      gsap.from(".cta-pair", {scale: .7, opacity: 0, duration: 1, ease: "back.out(1.6)", scrollTrigger: {trigger: ".cta", start: "top 80%", once: true}});
     }
-    ScrollTrigger.create({trigger: "#story", start: "top top", end: () => "+=" + innerHeight * 2.6, pin: ".story-pin", scrub: true, onUpdate: s => scroll.story = s.progress});
-    ScrollTrigger.create({trigger: "#pair", start: "top top", end: () => "+=" + innerHeight * 3.4, pin: ".pair-pin", scrub: true, onUpdate: s => scroll.pair = s.progress});
-    // horizontal gallery
-    const track = $(".gal-track", el);
-    const dist = () => Math.max(0, track.scrollWidth - innerWidth);
-    const tween = gsap.to(track, {x: () => -dist(), ease: "none", scrollTrigger: {trigger: "#gallery", start: "top top", end: () => "+=" + dist(), pin: ".gal-pin", scrub: 1, invalidateOnRefresh: true}});
-    $$(".gimg img", el).forEach(img => gsap.fromTo(img, {xPercent: -7}, {xPercent: 7, ease: "none", scrollTrigger: {trigger: img.closest(".gcard"), containerAnimation: tween, start: "left right", end: "right left", scrub: true}}));
-    ScrollTrigger.create({trigger: ".lineup-sec", start: "top 70%", once: true, onEnter: () => views.lineup && views.lineup.dropIn()});
-    $$(".count", el).forEach(c => { const o = {v: 0}; gsap.to(o, {v: +c.dataset.to, duration: 2, ease: "power2.out", snap: {v: 1}, onUpdate: () => c.textContent = o.v, scrollTrigger: {trigger: c, start: "top 90%", once: true}}); });
-    if (!reduce) gsap.from(".cta h2", {scale: .8, ease: "none", scrollTrigger: {trigger: ".cta", start: "top bottom", end: "center center", scrub: true}});
+    ScrollTrigger.create({trigger: "#try", start: "top 55%", once: true, onEnter: () => views.demo && views.demo.autoplay()});
+    const track = $("#galTrack"), step = () => Math.max(260, track.clientWidth * .7);
+    $("#galPrev").onclick = () => track.scrollBy({left: -step(), behavior: reduce ? "auto" : "smooth"});
+    $("#galNext").onclick = () => track.scrollBy({left: step(), behavior: reduce ? "auto" : "smooth"});
+    track.onkeydown = e => { if (e.key === "ArrowRight") { e.preventDefault(); $("#galNext").click(); } if (e.key === "ArrowLeft") { e.preventDefault(); $("#galPrev").click(); } };
   },
   how(el) {
-    const path = $("#tlPath"), svg = $(".tl-line"), steps = $$(".tl-step", el);
-    const draw = () => { const h = $(".timeline").offsetHeight, m = mobile(); svg.setAttribute("viewBox", `0 0 6 ${h}`); svg.style.height = h + "px"; path.setAttribute("d", `M3 0 L3 ${h}`); };
+    const path = $("#tlPath"), svg = $(".tl-line");
+    const draw = () => { const h = $(".timeline").offsetHeight; svg.setAttribute("viewBox", `0 0 6 ${h}`); svg.style.height = h + "px"; path.setAttribute("d", `M3 0 L3 ${h}`); };
     draw();
     const len = () => path.getTotalLength();
     gsap.fromTo(path, {strokeDasharray: () => len(), strokeDashoffset: () => len()}, {strokeDashoffset: 0, ease: "none", scrollTrigger: {trigger: ".timeline", start: "top 60%", end: "bottom 60%", scrub: true, invalidateOnRefresh: true, onRefresh: draw}});
-    if (!reduce) steps.forEach(s => gsap.from($(".tl-vid", s), {scale: .85, rotate: s.matches(":nth-child(odd of .tl-step)") ? 3 : -3, ease: "none", scrollTrigger: {trigger: s, start: "top bottom", end: "center center", scrub: true}}));
-    $$(".flink .pkt", el).forEach((p, i) => gsap.fromTo(p, mobile() ? {top: 0} : {left: 0}, Object.assign(mobile() ? {top: "100%"} : {left: "100%"}, {duration: 1.4, ease: "power1.inOut", repeat: -1, delay: i * .45, repeatDelay: .4})));
   },
   features(el) {
     if (!built.features) { built.features = true; buildPlay(); buildFacePick(); buildBattery(); }
     initRadar($("#radar"), true);
+    initApp();
     const st = $("#nfcStage");
     if (!reduce && st) {
       const tl = gsap.timeline({repeat: -1, repeatDelay: .6, scrollTrigger: {trigger: st, start: "top 80%", toggleActions: "play pause resume pause"}});
       tl.set(".np-card", {opacity: 0, y: 30, scale: .9})
-        .fromTo(".nfc-phone", {x: 40, rotate: 8}, {x: () => mobile() ? -30 : -80, rotate: -4, duration: 1, ease: "power3.inOut"})
+        .fromTo(".nfc-phone", {x: 20, rotate: 8}, {x: () => mobile() ? -24 : -80, rotate: -4, duration: 1, ease: "power3.inOut"})
         .fromTo(".nfc-waves i", {scale: .3, opacity: .9}, {scale: 2.2, opacity: 0, duration: 1.1, stagger: .18, ease: "power2.out"}, "-=.2")
         .to(".np-card", {opacity: 1, y: 0, scale: 1, duration: .6, ease: "back.out(2)"}, "-=.9")
         .add(() => { const s = $("#nfcStage canvas")._screen; if (s) { s.face = 3; s.last = -1; } }, "<")
-        .to(".nfc-phone", {x: 40, rotate: 8, duration: 1, ease: "power3.inOut", delay: 1.4})
+        .to(".nfc-phone", {x: 20, rotate: 8, duration: 1, ease: "power3.inOut", delay: 1.4})
         .add(() => { const s = $("#nfcStage canvas")._screen; if (s) { s.face = 0; s.last = -1; } });
     }
-    if (pendingAnchor === null && location.hash.startsWith("#f-")) pendingAnchor = location.hash;
   },
-  app(el) { initApp(); if (!reduce) gsap.from(".phone-frame", {y: 120, rotate: -6, ease: "none", scrollTrigger: {trigger: ".app-grid", start: "top bottom", end: "center center", scrub: true}}); },
+  help() { renderSeller(); },
   manual(el) { initManual(el); },
-  specs(el) {
-    if (!built.specs) { built.specs = true; buildExplode(); }
-    ScrollTrigger.create({trigger: "#explode", start: "top top", end: () => "+=" + innerHeight * 2.4, pin: ".explode-pin", scrub: true, onUpdate: s => scroll.explode = s.progress});
-  },
-  support() { renderSeller(); },
   policies() {},
   buy(el) { if (!built.buy) { built.buy = true; buildBuy(); initBuy(); } },
 };
@@ -746,7 +681,7 @@ function initApp() {
     i = (k + items.length) % items.length; items.forEach((b, j) => b.classList.toggle("on", j === i));
     const s = shots[i] || shots[0]; if (!s) return;
     gsap.to(img, {opacity: 0, scale: .96, duration: .2, onComplete: () => { img.src = s.src; img.alt = "Reo One app: " + s.label; gsap.to(img, {opacity: 1, scale: 1, duration: .35}); }});
-    clearTimeout(appTimer); appTimer = setTimeout(() => current === "app" && show(i + 1), 4000);
+    clearTimeout(appTimer); appTimer = setTimeout(() => current === "features" && show(i + 1), 4000);
   };
   items.forEach((b, j) => b.onclick = () => show(j));
   show(0);
@@ -789,27 +724,40 @@ function markText(root, q) {
   });
 }
 
-/* support: seller details */
+/* help: contact details (only the ones that are filled in) */
 function renderSeller() {
-  const rows = [["Business", SELLER.business], ["Address", SELLER.address], ["Email", SELLER.email], ["Phone / WhatsApp", SELLER.phone], ["GSTIN", SELLER.gstin], ["Grievance officer", SELLER.grievance]];
-  $("#seller").innerHTML = rows.map(([k, v]) => `<li><span>${k}</span>${v ? `<b>${esc(v)}</b>` : '<i class="todo">to be added</i>'}</li>`).join("");
+  const rows = [["Phone / WhatsApp", SELLER.phone], ["Email", SELLER.email], ["Business", SELLER.business], ["Address", SELLER.address], ["GSTIN", SELLER.gstin], ["Grievance officer", SELLER.grievance]].filter(r => r[1]);
+  $("#seller").innerHTML = rows.length ? rows.map(([k, v]) => `<li><span>${k}</span><b>${esc(v)}</b></li>`).join("")
+    : '<li class="soon">Our phone, WhatsApp and email will be here very soon, together with online ordering.</li>';
 }
 
-/* buy: quantity, pair pack, totals */
+/* buy: a pair (default) or just one */
 const PRICE = 1999;
-let qty = 1;
+let count = 2;
 const inr = n => "₹" + n.toLocaleString("en-IN");
 function initBuy() {
+  const opts = $$(".opt"), soon = $("#orderSoon");
+  const pick = () => count === 2 ? `Your pick: ${COL[colour].name} for you and ${COL[colourB].name} for them, ₹3,998 with free shipping.` : `Your pick: ${COL[colour].name}, ₹1,999 with free shipping.`;
   const upd = () => {
-    $("#qty").textContent = qty; $("#subtotal").textContent = inr(qty * PRICE); $("#total").textContent = inr(qty * PRICE);
-    $("#pairPack").setAttribute("aria-pressed", String(qty === 2));
+    opts.forEach(o => o.setAttribute("aria-checked", String(+o.dataset.n === count)));
+    $("#theirBox").hidden = count === 1;
+    const tot = count * PRICE;
+    $("#sumLine").textContent = count === 2 ? "2 × Pocket Reo (a pair)" : "1 × Pocket Reo";
+    $("#subtotal").textContent = inr(tot); $("#total").textContent = inr(tot);
+    $("#buyWhoA").textContent = count === 2 ? "Yours" : "Your Reo";
+    if (views.buy) views.buy.n = count;
+    if (!soon.hidden) $("#orderPick").textContent = pick();
     gsap.fromTo("#total", {scale: 1.15}, {scale: 1, duration: .4, ease: "back.out(3)"});
   };
-  $("#qMinus").onclick = () => { qty = Math.max(1, qty - 1); upd(); };
-  $("#qPlus").onclick = () => { qty = Math.min(10, qty + 1); upd(); };
-  $("#pairPack").onclick = () => { qty = 2; upd(); };
+  opts.forEach(o => o.onclick = () => { count = +o.dataset.n; upd(); });
+  colourListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
+  colourBListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
   const ob = $("#orderBtn");
-  if (SELLER.orderUrl) { ob.href = SELLER.orderUrl; ob.removeAttribute("data-link"); $("#orderNote").textContent = "Secure checkout. Free shipping across India."; }
+  if (SELLER.orderUrl) { ob.href = SELLER.orderUrl; ob.removeAttribute("data-link"); }
+  else ob.addEventListener("click", e => {
+    e.preventDefault(); $("#orderPick").textContent = pick(); soon.hidden = false;
+    gsap.fromTo(soon, {opacity: 0, y: 10}, {opacity: 1, y: 0, duration: .4});
+  });
   upd();
 }
 
@@ -832,11 +780,11 @@ function prepareClips() {
   const grid = $("#vgrid");
   if (grid) Object.keys(CLIPS).forEach(id => {
     if (!clipUrl[id]) return;
-    const b = document.createElement("button"); b.className = "vcard tilt"; b.dataset.cursor = "Play"; b.setAttribute("aria-label", "Play: " + CLIPS[id][0]);
+    const b = document.createElement("button"); b.className = "vcard tilt"; b.setAttribute("aria-label", "Play: " + CLIPS[id][0]);
     b.appendChild(mk(id)); b.insertAdjacentHTML("beforeend", `<span class="vplay" aria-hidden="true"></span><span class="vcap"><b>${CLIPS[id][0]}</b><span>${CLIPS[id][1]}</span></span>`);
     b.onclick = () => openClip(id); grid.appendChild(b);
   });
-  $$(".tl-vid[data-clip]").forEach(box => { const id = box.dataset.clip; if (clipUrl[id]) box.appendChild(mk(id)); });
+  $$(".tl-vid[data-clip], .s3-vid[data-clip]").forEach(box => { const id = box.dataset.clip; if (clipUrl[id]) box.appendChild(mk(id)); });
   if (!Object.keys(clipUrl).length && $(".videos-sec")) $(".videos-sec").hidden = true;
 }
 function openClip(id) {
@@ -873,12 +821,12 @@ function movePill(a) {
 function show(id, anchor) {
   if (ctx) ctx.revert();
   ScrollTrigger.getAll().forEach(s => s.kill());
-  for (const k in scroll) scroll[k] = 0;
   pages.forEach(p => p.hidden = p.dataset.page !== id);
   current = id;
   if (lenis) lenis.scrollTo(0, {immediate: true, force: true}); window.scrollTo(0, 0);
   setTabs(id);
-  document.title = id === "home" ? "Pocket Reo" : `${$(`.tabs a[href="#${id}"]`) ? $(`.tabs a[href="#${id}"]`).textContent : "Buy"} · Pocket Reo`;
+  const NAMES = {how: "How it works", features: "Features", help: "Help", manual: "Manual", policies: "Policies", buy: "Get a pair"};
+  document.title = id === "home" ? "Pocket Reo: one for you, one for your person" : `${NAMES[id] || "Pocket Reo"} · Pocket Reo`;
   const el = pages.find(p => p.dataset.page === id);
   ctx = gsap.context(() => pageInit(id, el), el);
   ScrollTrigger.refresh();
@@ -939,23 +887,22 @@ function initHover() {
 }
 
 /* header: hide on scroll down, light-on-dark over dark sections, progress bar */
-const DARK = ".hero, .pair-sec, .counters, .page-hero, .feat-sec.dark, .explode-sec, footer, #menu.open";
+const DARK = ".hero, .try-sec, .page-hero, .feat-sec.dark, footer, #menu.open";
 let lastY = 0;
 function onScroll() {
   const y = scrollY, h = document.documentElement.scrollHeight - innerHeight;
   $("#progress").style.transform = `scaleX(${h > 0 ? y / h : 0})`;
   const hd = $("header#top"); if (!$("#menu").classList.contains("open")) hd.classList.toggle("hide", y > lastY + 4 && y > 300 && current !== "manual" ? true : y < lastY - 4 ? false : hd.classList.contains("hide"));
   lastY = y;
-  const under = document.elementsFromPoint(innerWidth / 2, 36).find(e => !e.closest("header, #gl, #fx, #cursor, #progress"));
-  const dark = !!(under && under.closest(DARK)) || (current === "buy" && !mobile() && false);
+  const under = document.elementsFromPoint(innerWidth / 2, 36).find(e => !e.closest("header, #gl, #fx, #progress"));
+  const dark = !!(under && under.closest(DARK));
   document.body.classList.toggle("on-night", dark);
   if (lenis && !reduce) { const v = clamp(lenis.velocity || 0, -40, 40); $$(".mq-track span").forEach(s => s.style.transform = `skewX(${-v * .25}deg)`); }
 }
 
 /* ---------------------------------------------------------------- loader */
 function initLoader() {
-  const m = $(".ld-reo"); if (!m) return null;
-  const s = addScreen(makeMini(m), 0); s.vis = true; return s;
+  return $$(".ld-reo").map((m, i) => { const s = addScreen(makeMini(m), i ? 3 : 0); s.vis = true; return s; });
 }
 async function boot() {
   const ld = initLoader();
@@ -963,10 +910,10 @@ async function boot() {
   setPct(10);
   await decodeFaces(); setPct(40);
   applyColourVars(colour);
-  if (ld) { ld.face = 0; ld.last = -1; }
+  ld.forEach(s => s.last = -1);
   (D.img ? Object.entries(D.img) : []).forEach(([k, src]) => $$(`img[data-img="${k}"]`).forEach(i => { i.src = src; i.decoding = "async"; }));
-  $$(".fic.reo").forEach(f => { f.innerHTML = `<div class="mini-reo" data-c="${f.dataset.c}" data-face="${f.dataset.c === "2" ? 2 : 3}"></div>`; });
   $$(".mini-reo").forEach(m => { if (m.classList.contains("ld-reo")) return; addScreen(makeMini(m), +(m.dataset.face || 0)); });
+  $$(".face-art").forEach(cv => addScreen(cv, +cv.dataset.face));
   $$(".pix-strip").forEach(p => p.dataset.pix.split(",").forEach(n => { const cv = document.createElement("canvas"); cv.width = 128; cv.height = 64; p.appendChild(cv); addScreen(cv, +n); }));
   $$(".mini-radar").forEach(cv => initRadar(cv, false));
   buildSwatches(); setPct(60);
@@ -1002,8 +949,8 @@ async function boot() {
 
   // reveal the page
   const loader = $("#loader");
-  gsap.timeline({delay: .25}).to(".ld-reo", {scale: .6, opacity: 0, duration: .4, ease: "back.in(2)"}).to(".ld-txt", {opacity: 0, duration: .2}, "<")
-    .to(loader, {clipPath: "circle(0% at 50% 50%)", duration: .8, ease: "power3.inOut"}).add(() => { loader.remove(); if (ld) screens.delete(ld); });
+  gsap.timeline({delay: .25}).to(".ld-pair", {scale: .6, opacity: 0, duration: .4, ease: "back.in(2)"}).to(".ld-txt", {opacity: 0, duration: .2}, "<")
+    .to(loader, {clipPath: "circle(0% at 50% 50%)", duration: .8, ease: "power3.inOut"}).add(() => { loader.remove(); ld.forEach(s => screens.delete(s)); });
 }
 if (!T || !R3 || !window.gsap) { document.documentElement.classList.add("no-js"); const l = document.getElementById("loader"); if (l) l.remove(); }
 else boot();
