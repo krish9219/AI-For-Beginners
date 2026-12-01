@@ -1,6 +1,6 @@
 <title>Pocket Reo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Pocket Reo: a cute keyring with a living face. Get two, pair them, and send each other hugs, messages and little games. No internet needed. ₹1,999 each, free shipping across India.">
+<meta name="description" content="Pocket Reo: a cute keyring with a living face. Get two, pair them, and send each other hugs, messages and little games. No internet needed. Early bird price ₹1,999 each (regular ₹2,999), free shipping across India.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,800&family=Silkscreen&display=swap" rel="stylesheet">
@@ -41,10 +41,11 @@
       <h1 class="split">One for you. One for your person.</h1>
       <p class="hero-sub reveal">Pocket Reo is a cute keyring with a little face. Get two, pair them, and they send each other hugs, messages and games. No internet. No phone needed.</p>
       <div class="hero-cta reveal">
-        <a class="btn btn-main big magnetic" href="#buy" data-link><span>Get a pair · ₹3,998</span></a>
-        <a class="btn btn-glass magnetic" href="#try" data-link data-goto-home="try"><span>Try it here</span></a>
+        <a class="btn btn-main big magnetic" href="#buy" data-link data-count="2"><span>Get a pair · <s>₹5,998</s> ₹3,998</span></a>
+        <a class="btn btn-glass magnetic" href="#try" data-link><span>Try it here</span></a>
       </div>
-      <ul class="hero-points reveal"><li>Free shipping across India</li><li>1-year warranty</li><li>5 colours</li></ul>
+      <p class="hero-one reveal">Or get just one for <s>₹2,999</s> <b>₹1,999</b>. <a href="#choose" data-link>Which should I get?</a></p>
+      <ul class="hero-points reveal"><li>Early bird price, first 100 Reos</li><li>Free shipping across India</li><li>1-year warranty</li></ul>
     </div>
   </div>
 
@@ -113,7 +114,7 @@
   </div>
 
   <div class="gallery-sec">
-    <div class="wrap gal-head"><div><h2 class="split">Five colours. Pick yours, and theirs.</h2><p class="lead">Soft matte shell, bear ears, a lanyard and a clip for your keys.</p></div>
+    <div class="wrap gal-head"><div><h2 class="split">Five colours. Pick yours, and theirs.</h2><p class="lead">Soft matte shell, bear ears and a little loop for your keys or bag.</p></div>
       <div class="gal-nav"><button class="gnav" id="galPrev" aria-label="Previous photo">‹</button><button class="gnav" id="galNext" aria-label="Next photo">›</button></div></div>
     <div class="gal-track" id="galTrack" tabindex="0" aria-label="Photos">
       <figure class="gcard wide"><div class="gimg"><img data-img="group" alt="Five Pocket Reos in a row: ivory, sage green, blush pink, charcoal grey and royal blue"></div><figcaption>The whole family</figcaption></figure>
@@ -128,10 +129,45 @@
   <div class="solo-sec wrap">
     <div class="sec-head center"><h2 class="split">And on its own, it's still a little friend.</h2></div>
     <div class="solo-grid">
-      <a class="solo tilt" href="#features" data-link data-goto="faces"><div class="pix-strip" data-pix="0,3,24"></div><h3>36 cute faces</h3><p>It blinks, naps and giggles. Tap it and it falls in love.</p></a>
-      <a class="solo tilt" href="#features" data-link data-goto="find"><canvas class="mini-radar"></canvas><h3>Never lose your keys</h3><p>Make it ring from your phone, even on silent.</p></a>
-      <a class="solo tilt" href="#features" data-link data-goto="nfc"><div class="nfc-ic"><i></i><i></i><i></i></div><h3>Tap to share</h3><p>A friend taps it with their phone and your Instagram opens.</p></a>
-      <a class="solo tilt" href="#features" data-link data-goto="battery"><div class="batt"><i></i></div><h3>Days of battery</h3><p>About 2 days normally, up to 10 days in its saver mode. Charges like a phone.</p></a>
+      <a class="solo tilt" href="#features" data-link data-goto="faces"><div class="solo-art"><div class="pix-strip" data-pix="0,3,24"></div></div><h3>36 cute faces</h3><p>It blinks, naps and giggles. Tap it and it falls in love.</p></a>
+      <a class="solo tilt" href="#features" data-link data-goto="find"><div class="solo-art"><canvas class="mini-radar"></canvas></div><h3>Never lose your keys</h3><p>Make it ring from your phone, even on silent.</p></a>
+      <a class="solo tilt" href="#features" data-link data-goto="nfc"><div class="solo-art"><div class="nfc-ic"><i></i><i></i><i></i></div></div><h3>Tap to share</h3><p>A friend taps it with their phone and your Instagram opens.</p></a>
+    </div>
+  </div>
+
+  <div class="batt-sec wrap" id="battery-home">
+    <div class="sec-head center"><h2 class="split">Battery that lasts days.</h2><p class="lead">A 600 mAh battery that charges in about 2.5 hours, with the cable in the box and any phone charger. Pick how long it lasts.</p></div>
+    <div class="batt-rows">
+      <div class="brow"><div class="bname"><b>Normal</b><span>Everything on: games, animations, wakes when you pick it up</span></div><div class="bbar"><i style="--w:17%"></i></div><b class="bdays">about 2 days</b></div>
+      <div class="brow"><div class="bname"><b>Battery saver</b><span>A little dimmer, shorter screen time</span></div><div class="bbar"><i style="--w:30%"></i></div><b class="bdays">about 3.4 days</b></div>
+      <div class="brow"><div class="bname"><b>Deep saver</b><span>Just the essentials: messages, faces, clock</span></div><div class="bbar"><i style="--w:91%"></i></div><b class="bdays">about 10 days</b></div>
+    </div>
+    <p class="fine center batt-note">Estimates with Find my Reo on and about 10 messages a day. Auto saver moves to Battery saver at 20 % and Deep saver at 10 %, so it doesn't run out suddenly. Turning Find my Reo off gives about 10 % more.</p>
+  </div>
+
+  <div class="choose-sec" id="choose">
+    <div class="wrap">
+      <div class="sec-head center"><h2 class="split">Just one, or a pair?</h2><p class="lead">Early bird price for the first 100 Reos. Free shipping on both.</p></div>
+      <div class="choose-grid">
+        <div class="choose-card">
+          <div class="choose-art"><div class="mini-reo" data-c="sel" data-face="0"></div></div>
+          <h3>Just one</h3>
+          <p class="price"><s>₹2,999</s> <b>₹1,999</b></p>
+          <ul class="ticks"><li>36 cute faces; tap it and pat it</li><li>Find your keys: ring it from your phone</li><li>Tap to share your Instagram or UPI</li><li>Days of battery</li></ul>
+          <p class="fine">Messages and games need a second Reo. Pair it with a friend's Reo, or add one any time.</p>
+          <a class="btn btn-outline" href="#buy" data-link data-count="1"><span>Get one · ₹1,999</span></a>
+        </div>
+        <div class="choose-card best">
+          <i class="tag">Most loved</i>
+          <div class="choose-art"><div class="mini-reo" data-c="2" data-face="3"></div><div class="mini-reo" data-c="4" data-face="3"></div></div>
+          <h3>A pair</h3>
+          <p class="price"><s>₹5,998</s> <b>₹3,998</b> <span class="save">You save ₹2,000</span></p>
+          <ul class="ticks"><li>Everything one Reo does, for both of you</li><li>Send hugs, "Miss you" and 22 quick messages</li><li>Send your face to theirs</li><li>7 games to play together</li></ul>
+          <p class="fine">Best for couples, best friends, brothers and sisters, roommates.</p>
+          <a class="btn btn-main" href="#buy" data-link data-count="2"><span>Get a pair · ₹3,998</span></a>
+        </div>
+      </div>
+      <p class="fine center box-note">In the box: your Pocket Reo and a USB-A to USB-C charging cable (one of each per Reo). The lanyard and clip in the photos are for display and may not be included.</p>
     </div>
   </div>
 
@@ -143,6 +179,8 @@
       <details><summary>How far apart can we be?</summary><div class="body"><p>About 20 to 50 metres: the same home, class or office. It's made for people who are near each other, not across cities.</p></div></details>
       <details><summary>Is it hard to set up?</summary><div class="body"><p>No. Switch both on and shake them together. That's it. The full guide is in the <a href="#manual" data-link>manual</a>.</p></div></details>
       <details><summary>How do I charge it?</summary><div class="body"><p>With any phone charger (USB-C). About 2.5 hours for a full charge.</p></div></details>
+      <details><summary>Can I buy just one?</summary><div class="body"><p>Yes. One Reo is ₹1,999 (early bird). You need two only for messages and games; you can add a second one any time, or pair with a friend's.</p></div></details>
+      <details><summary>What's in the box?</summary><div class="body"><p>Your Pocket Reo and a USB-A to USB-C charging cable. The lanyard and clip in the photos are for display and may not be included.</p></div></details>
       <details><summary>Who is it for?</summary><div class="body"><p>Anyone 14 and up: couples, best friends, brothers and sisters, roommates. It makes a sweet gift for two.</p></div></details>
     </div>
     <p class="center more-help"><a class="link" href="#help" data-link>More questions →</a></p>
@@ -152,8 +190,8 @@
     <div class="wrap center">
       <div class="cta-pair" aria-hidden="true"><div class="mini-reo xl" data-c="2" data-face="3"></div><div class="cta-heart"></div><div class="mini-reo xl" data-c="4" data-face="3"></div></div>
       <h2 class="split">Bring home a pair.</h2>
-      <p class="lead">₹1,999 each · ₹3,998 for two · free shipping across India · 1-year warranty</p>
-      <a class="btn btn-main big magnetic" href="#buy" data-link><span>Choose your two colours</span></a>
+      <p class="lead">Early bird: <s>₹5,998</s> ₹3,998 for two, or <s>₹2,999</s> ₹1,999 for one · free shipping across India · 1-year warranty</p>
+      <a class="btn btn-main big magnetic" href="#buy" data-link data-count="2"><span>Choose your two colours</span></a>
     </div>
   </div>
 </section>
@@ -178,10 +216,11 @@
         <li>A message arrives in a second or two. If their Reo is napping, it can take up to 20 seconds.</li>
         <li>The little screen shows English letters, so write in English letters, like "Kaise ho?".</li>
         <li>Each Reo can be paired with one other Reo at a time.</li>
+        <li>In the box: your Pocket Reo and a USB-A to USB-C charging cable. The lanyard and clip in the photos may not be included.</li>
       </ul>
     </div>
   </div>
-  <div class="cta small"><div class="wrap center"><h2>Ready for your pair?</h2><a class="btn btn-main big magnetic" href="#buy" data-link><span>Get a pair · ₹3,998</span></a></div></div>
+  <div class="cta small"><div class="wrap center"><h2>Ready for your pair?</h2><a class="btn btn-main big magnetic" href="#buy" data-link data-count="2"><span>Get a pair · <s>₹5,998</s> ₹3,998</span></a></div></div>
 </section>
 
 <!-- ======================================================= FEATURES -->
@@ -227,7 +266,7 @@
     <div class="wrap grid2">
       <div>
         <h2 class="split">Days of battery.</h2>
-        <p class="lead">Charge it like a phone, with any USB-C charger. Pick how long it should last.</p>
+        <p class="lead">600 mAh, charged in about 2.5 hours with the cable in the box. Pick how long it should last.</p>
         <div class="modes" id="modes"></div>
         <label class="tgl"><input type="checkbox" id="beacon" checked><i></i>Find my Reo on <small>(uses about 10 % of the battery)</small></label>
       </div>
@@ -279,20 +318,20 @@
       <div class="scroll"><table class="spec">
         <tr><td>Size</td><td>46 × 44 × 36 mm, about 54 mm tall with the ears and loop</td></tr>
         <tr><td>Screen</td><td>A tiny 0.96-inch screen with white pixels, sunk 7 mm into the black peanut pocket</td></tr>
-        <tr><td>Battery</td><td>Rechargeable, about 2 days normally, up to 10 days in Deep saver</td></tr>
-        <tr><td>Charging</td><td>Any USB-C phone charger, about 2.5 hours</td></tr>
+        <tr><td>Battery</td><td>600 mAh, rechargeable: about 2 days (Normal), 3.4 days (Battery saver), 10 days (Deep saver)</td></tr>
+        <tr><td>Charging</td><td>USB-C, about 2.5 hours, with the included USB-A to USB-C cable and any phone charger</td></tr>
         <tr><td>Two Reos talk</td><td>Directly to each other, about 20 to 50 metres, no internet</td></tr>
         <tr><td>Phone</td><td>Free Android app (Android 8 and newer), optional</td></tr>
         <tr><td>Feels</td><td>Touch, tilt and shake; it buzzes and beeps back</td></tr>
         <tr><td>Tap to share</td><td>Built-in tag that opens your link on a friend's phone</td></tr>
         <tr><td>Shell</td><td>Matte 3D-printed, five colours</td></tr>
         <tr><td>Updates</td><td>New faces and features through the app, safely</td></tr>
-        <tr><td>In the box</td><td>Pocket Reo with lanyard and clip</td></tr>
+        <tr><td>In the box</td><td>Pocket Reo and a USB-A to USB-C charging cable. The lanyard and clip in the photos are for display and may not be included.</td></tr>
         <tr><td>Age</td><td>14 years and up</td></tr>
       </table></div>
     </div>
   </div>
-  <div class="cta small"><div class="wrap center"><h2>Better in pairs.</h2><a class="btn btn-main big magnetic" href="#buy" data-link><span>Get a pair · ₹3,998</span></a></div></div>
+  <div class="cta small"><div class="wrap center"><h2>Better in pairs.</h2><a class="btn btn-main big magnetic" href="#buy" data-link data-count="2"><span>Get a pair · <s>₹5,998</s> ₹3,998</span></a></div></div>
 </section>
 
 <!-- ======================================================= HELP -->
@@ -304,7 +343,7 @@
       <div class="scard"><h3>Quick fixes</h3><ul class="ticks"><li>Screen is dark: switch it OFF and ON, then charge for 15 minutes</li><li>Touch does nothing: check the switch is ON</li><li>Messages don't arrive: come a little closer, then pair again by shaking them together</li></ul></div>
       <div class="scard"><h3>The full manual</h3><p>Every button, menu and setting, step by step.</p><a class="btn btn-main" href="#manual" data-link><span>Open the manual</span></a></div>
       <div class="scard" id="contactCard"><h3>Talk to us</h3><ul id="seller"></ul></div>
-      <div class="scard"><h3>Something broke?</h3><ol><li>Message us your order ID and a photo or video.</li><li>We try a quick fix first.</li><li>If it needs to come back, we pay shipping both ways.</li></ol><a class="link" href="#policies" data-link>Warranty and policies →</a></div>
+      <div class="scard"><h3>Something broke?</h3><ol><li>Message us your order ID and a photo or video.</li><li>We try a quick fix first.</li><li>If it needs to come back, send it to us (at your cost). We repair or replace it and send it back free.</li><li>Arrived damaged? Tell us within 48 hours: we pay the shipping both ways.</li></ol><a class="link" href="#policies" data-link>Warranty and policies →</a></div>
     </div>
   </div>
 </section>
@@ -330,30 +369,32 @@
     <div class="buy-stage"><div class="view buy-view" data-view="buy" aria-label="Your two Pocket Reos in the colours you picked"></div>
       <span class="who who-a" id="buyWhoA">Yours</span><span class="who who-b" id="buyWhoB">Theirs</span></div>
     <div class="buy-panel">
+      <p class="eb">Early bird price · first 100 Reos</p>
       <h1 class="split">Make your pair.</h1>
       <div class="choice" role="radiogroup" aria-label="How many">
-        <button class="opt" role="radio" data-n="2" aria-checked="true"><b>A pair</b><span>Two Reos, ready to pair</span><em class="num">₹3,998</em><i class="tag">Most loved</i></button>
-        <button class="opt" role="radio" data-n="1" aria-checked="false"><b>Just one</b><span>For you, or to pair with one you have</span><em class="num">₹1,999</em></button>
+        <button class="opt" role="radio" data-n="2" aria-checked="true"><b>A pair</b><span>Two Reos that send hugs, messages and games to each other</span><em class="num"><s>₹5,998</s> ₹3,998</em><i class="tag">Save ₹2,000</i></button>
+        <button class="opt" role="radio" data-n="1" aria-checked="false"><b>Just one</b><span>Faces, find my keys, tap to share. Add a second any time</span><em class="num"><s>₹2,999</s> ₹1,999</em></button>
       </div>
       <h3>Your colour: <span data-colour-name>Blush pink</span></h3>
       <div class="swatches big" data-swatches="a"></div>
       <div id="theirBox"><h3>Their colour: <span id="colourNameB">Royal blue</span></h3>
       <div class="swatches big" data-swatches="b"></div></div>
-      <div class="summary"><div><span id="sumLine">2 × Pocket Reo</span><b class="num" id="subtotal">₹3,998</b></div><div><span>Shipping across India</span><b>Free</b></div><div class="total"><span>Total</span><b class="num" id="total">₹3,998</b></div></div>
+      <div class="summary"><div><span id="sumLine">2 × Pocket Reo</span><b class="num" id="subtotal">₹5,998</b></div><div class="saving"><span>Early bird saving</span><b class="num" id="saving">−₹2,000</b></div><div><span>Shipping across India</span><b>Free</b></div><div class="total"><span>Total</span><b class="num" id="total">₹3,998</b></div></div>
+      <p class="inbox"><b>In the box:</b> <span id="boxLine">2 Pocket Reos and 2 USB-A to USB-C charging cables.</span> The lanyard and clip in the photos are for display and may not be included.</p>
       <a class="btn btn-main big magnetic wide" id="orderBtn" href="#help" data-link><span>Order now</span></a>
       <div class="order-soon" id="orderSoon" hidden><b>Online ordering opens very soon.</b><span id="orderPick"></span><span>Keep this page handy, or <a class="link" href="#help" data-link>talk to us</a>.</span></div>
-      <ul class="badges"><li><b>Free</b> shipping, all India</li><li><b>1 year</b> warranty</li><li><b>Pairs in</b> 10 seconds</li><li><b>No</b> internet needed</li></ul>
+      <ul class="badges"><li><b>Free</b> shipping, all India</li><li><b>1 year</b> warranty</li><li><b>Days</b> of battery</li><li><b>No</b> internet needed</li></ul>
       <p class="fine">All sales are final once paid; faults are covered by the warranty. See the <a href="#policies" data-link>policies</a>.</p>
     </div>
   </div>
 </section>
 </main>
 
-<div class="buybar" id="buybar"><span><b class="num">₹3,998</b> for two</span><a class="btn btn-main" href="#buy" data-link><span>Get a pair</span></a></div>
+<div class="buybar" id="buybar"><span><s>₹5,998</s> <b class="num">₹3,998</b> for two</span><a class="btn btn-main" href="#buy" data-link data-count="2"><span>Get a pair</span></a></div>
 
 <footer>
   <div class="wrap fgrid">
-    <div><a class="brand light" href="#home" data-link><span class="brand-mark"></span>Pocket Reo</a><p>One for you. One for your person.</p><p class="num"><b>₹1,999</b> each · free shipping across India</p></div>
+    <div><a class="brand light" href="#home" data-link><span class="brand-mark"></span>Pocket Reo</a><p>One for you. One for your person.</p><p class="num">Early bird <b>₹1,999</b> each · free shipping across India</p></div>
     <div><h4>Explore</h4><a href="#how" data-link>How it works</a><a href="#features" data-link>Features</a><a href="#buy" data-link>Get a pair</a></div>
     <div><h4>Help</h4><a href="#help" data-link>Questions</a><a href="#manual" data-link>Manual</a><a href="#help" data-link>Contact</a></div>
     <div><h4>Policies</h4><a href="#policies" data-link>Shipping</a><a href="#policies" data-link>Refunds</a><a href="#policies" data-link>Warranty</a><a href="#policies" data-link>Terms and privacy</a></div>

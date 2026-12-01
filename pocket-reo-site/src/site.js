@@ -17,7 +17,9 @@ if (reduce) document.documentElement.classList.add("reduce");
 
 /* ---------------------------------------------------------------- seller details (fill these in) */
 const SELLER = Object.assign({
-  business: "", address: "", email: "", phone: "", gstin: "", grievance: "",
+  name: "",          // your name (Pocket Reo is sold by an independent creator)
+  address: "",       // address for warranty returns, with city and PIN
+  email: "", phone: "",
   orderUrl: "",      // your checkout link: the Order buttons go here once it is set
   appUrl: "",        // where to download Reo One
 }, D.seller || {});
@@ -531,7 +533,7 @@ function pageInit(id, el) {
   $$(".split", el).forEach(h => { splitText(h); animateSplit(h, !!h.closest(".page-hero, .hero, .buy-panel")); });
   $$(".reveal", el).forEach((r, i) => gsap.to(r, {opacity: 1, y: 0, duration: 1, ease: "power3.out", delay: r.closest(".hero, .page-hero") ? .5 + i * .1 : 0,
     scrollTrigger: r.closest(".hero, .page-hero") ? undefined : {trigger: r, start: "top 90%", once: true}}));
-  if (!reduce) $$(".game, .msec, details, .tl-step, .scard, .step3, .for-card, .does, .solo", el).forEach(c => gsap.from(c, {y: 50, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: {trigger: c, start: "top 92%", once: true}}));
+  if (!reduce) $$(".game, .msec, details, .tl-step, .scard, .step3, .for-card, .does, .solo, .choose-card, .brow", el).forEach(c => gsap.from(c, {y: 50, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: {trigger: c, start: "top 92%", once: true}}));
   (INIT[id] || (() => {}))(el);
 }
 
@@ -543,6 +545,7 @@ const INIT = {
       gsap.from(".cta-pair", {scale: .7, opacity: 0, duration: 1, ease: "back.out(1.6)", scrollTrigger: {trigger: ".cta", start: "top 80%", once: true}});
     }
     ScrollTrigger.create({trigger: "#try", start: "top 55%", once: true, onEnter: () => views.demo && views.demo.autoplay()});
+    ScrollTrigger.create({trigger: ".batt-rows", start: "top 85%", once: true, onEnter: () => $(".batt-rows").classList.add("in")});
     const track = $("#galTrack"), step = () => Math.max(260, track.clientWidth * .7);
     $("#galPrev").onclick = () => track.scrollBy({left: -step(), behavior: reduce ? "auto" : "smooth"});
     $("#galNext").onclick = () => track.scrollBy({left: step(), behavior: reduce ? "auto" : "smooth"});
@@ -574,7 +577,7 @@ const INIT = {
   help() { renderSeller(); },
   manual(el) { initManual(el); },
   policies() {},
-  buy(el) { if (!built.buy) { built.buy = true; buildBuy(); initBuy(); } },
+  buy(el) { if (!built.buy) { built.buy = true; buildBuy(); initBuy(); } if (pendingCount) { count = pendingCount; pendingCount = 0; buyUpd(); } },
 };
 
 /* the most expressive frame of a face (most lit pixels), for still thumbnails */
@@ -654,7 +657,7 @@ function tickRadars(t) {
     const d = Math.min(devicePixelRatio, 2); if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const x = r.ctx, cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 4;
     x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
-    const acc = COL[colour].accent, dark = r.main || cv.closest(".bcard.big");
+    const acc = COL[colour].accent, dark = r.main || cv.closest(".solo-art");
     x.strokeStyle = dark ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.1)"; x.lineWidth = 1;
     for (let k = 1; k <= 4; k++) { x.beginPath(); x.arc(cx, cy, R * k / 4, 0, 7); x.stroke(); }
     // sweep
@@ -667,7 +670,7 @@ function tickRadars(t) {
     x.strokeStyle = acc; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R * near, 0, 7); x.stroke();
     // ringing waves
     if (r.ring && t - r.ring < 3400) for (let k = 0; k < 3; k++) { const q = ((t - r.ring) / 900 + k / 3) % 1; x.globalAlpha = 1 - q; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, R * .2 + R * .8 * q, 0, 7); x.stroke(); x.globalAlpha = 1; }
-    if (!r.main) { x.fillStyle = "#fff"; x.beginPath(); x.arc(cx, cy, 6, 0, 7); x.fill(); x.fillStyle = dark ? "rgba(255,255,255,.7)" : "#000"; x.font = "800 13px Nunito"; x.textAlign = "center"; x.fillText(near > .75 ? "Very close" : near > .45 ? "Nearby" : "Far away", cx, cy + R * near + 18); }
+    if (!r.main) { x.fillStyle = "#fff"; x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill(); }
   });
 }
 
@@ -726,30 +729,32 @@ function markText(root, q) {
 
 /* help: contact details (only the ones that are filled in) */
 function renderSeller() {
-  const rows = [["Phone / WhatsApp", SELLER.phone], ["Email", SELLER.email], ["Business", SELLER.business], ["Address", SELLER.address], ["GSTIN", SELLER.gstin], ["Grievance officer", SELLER.grievance]].filter(r => r[1]);
+  const rows = [["Made by", SELLER.name], ["Phone / WhatsApp", SELLER.phone], ["Email", SELLER.email], ["Address", SELLER.address]].filter(r => r[1]);
   $("#seller").innerHTML = rows.length ? rows.map(([k, v]) => `<li><span>${k}</span><b>${esc(v)}</b></li>`).join("")
     : '<li class="soon">Our phone, WhatsApp and email will be here very soon, together with online ordering.</li>';
 }
 
 /* buy: a pair (default) or just one */
-const PRICE = 1999;
-let count = 2;
+const PRICE = 1999, REGULAR = 2999;           // early bird price, and the regular price after the first 100 Reos
+let count = 2, pendingCount = 0, buyUpd = null;
 const inr = n => "₹" + n.toLocaleString("en-IN");
 function initBuy() {
   const opts = $$(".opt"), soon = $("#orderSoon");
-  const pick = () => count === 2 ? `Your pick: ${COL[colour].name} for you and ${COL[colourB].name} for them, ₹3,998 with free shipping.` : `Your pick: ${COL[colour].name}, ₹1,999 with free shipping.`;
+  const pick = () => count === 2 ? `Your pick: ${COL[colour].name} for you and ${COL[colourB].name} for them, ₹3,998 (early bird) with free shipping.` : `Your pick: ${COL[colour].name}, ₹1,999 (early bird) with free shipping.`;
   const upd = () => {
     opts.forEach(o => o.setAttribute("aria-checked", String(+o.dataset.n === count)));
     $("#theirBox").hidden = count === 1;
     const tot = count * PRICE;
     $("#sumLine").textContent = count === 2 ? "2 × Pocket Reo (a pair)" : "1 × Pocket Reo";
-    $("#subtotal").textContent = inr(tot); $("#total").textContent = inr(tot);
+    $("#subtotal").textContent = inr(count * REGULAR); $("#saving").textContent = "−" + inr(count * (REGULAR - PRICE)); $("#total").textContent = inr(tot);
+    $("#boxLine").textContent = count === 2 ? "2 Pocket Reos and 2 USB-A to USB-C charging cables." : "1 Pocket Reo and 1 USB-A to USB-C charging cable.";
     $("#buyWhoA").textContent = count === 2 ? "Yours" : "Your Reo";
     if (views.buy) views.buy.n = count;
     if (!soon.hidden) $("#orderPick").textContent = pick();
     gsap.fromTo("#total", {scale: 1.15}, {scale: 1, duration: .4, ease: "back.out(3)"});
   };
   opts.forEach(o => o.onclick = () => { count = +o.dataset.n; upd(); });
+  buyUpd = upd;
   colourListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
   colourBListeners.push(() => { if (!soon.hidden) $("#orderPick").textContent = pick(); });
   const ob = $("#orderBtn");
@@ -926,6 +931,7 @@ async function boot() {
   document.addEventListener("click", e => {
     const a = e.target.closest("a[data-link]"); if (!a) return;
     if (a.dataset.goto) pendingAnchor = "#f-" + a.dataset.goto;
+    if (a.dataset.count) { pendingCount = +a.dataset.count; if (buyUpd && current === "buy") { count = pendingCount; pendingCount = 0; buyUpd(); } }
     const href = a.getAttribute("href");
     if (href === location.hash || (href === "#home" && !location.hash)) { e.preventDefault(); route(); }
   });

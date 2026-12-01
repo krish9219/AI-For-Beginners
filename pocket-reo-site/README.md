@@ -23,16 +23,23 @@ Help and Get a pair (the manual and policies are linked from Help and the footer
 
 Open `tools/build.py`, find `"seller": {}` and fill it in (or edit `SELLER` at the top of `src/site.js`):
 
-* `business`, `address` (registered address with city and PIN; the Terms name its courts), `email`, `phone`, `gstin`
-* `grievance`: the grievance officer's name (the Consumer Protection (E-Commerce) Rules, 2020 require one to be shown)
-* `orderUrl`: your checkout link (Razorpay / Instamojo / Shopify / a WhatsApp link). Until then "Order now" goes to Support.
+* `name`: your name (Pocket Reo is sold by an independent creator, not a company)
+* `address`: where customers send a Reo for a warranty repair (with city and PIN; the Terms name the courts of your city)
+* `email`, `phone` (also used for WhatsApp)
+* `orderUrl`: your checkout link (Razorpay / Instamojo / a WhatsApp link). Until then "Order now" shows a friendly
+  "ordering opens soon" note with the colours and total the visitor picked.
 * `appUrl`: where people download the Reo One app
 
-Then run `python3 tools/build.py`. Until filled in, those fields show **to be added** on the Support tab.
+Then run `python3 tools/build.py`. Until filled in, Help shows "contact details coming soon" instead of empty fields.
 
-**Have a lawyer read the Policies before you sell.** They are written to be fair and clear (final sale after payment,
-but damaged-on-arrival units replaced and faults covered by the warranty, as Indian consumer law expects), but they are
-not legal advice. Also check the dispatch time (2 business days) and delivery estimate (3 to 7 business days).
+**Prices:** early bird ₹1,999 each / ₹3,998 a pair for the first 100 Reos, regular ₹2,999 / ₹5,998 (`PRICE` and
+`REGULAR` in `src/site.js`, the texts in `src/index.html` and `src/partials/policies.html`). Charge the regular price
+after the first 100, so the crossed-out price stays truthful.
+
+**Check with a CA and a lawyer before you sell.** The site says the price you see is the price you pay and names no
+GST number. Selling goods to other states can require GST registration even for an individual, so confirm what applies
+to you. The policies are written to be fair and clear (final sale after payment, damaged-on-arrival units replaced with
+shipping paid both ways, warranty repairs sent in at the customer's cost and returned free), but they are not legal advice.
 
 ## What's on the page
 
